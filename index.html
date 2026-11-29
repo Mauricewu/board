@@ -470,12 +470,20 @@ function evHtml(m,o){
 }
 
 /* 最下面的資料夾連結（Maurice 2026-11-23）：網址存在試算表「設定」，由 Apps Script 只回給有專屬連結的人，網頁裡不寫網址 */
-var FOLDER_NOTE={'會議議程資料夾':'下次會議的議程；要編輯請用 Safari 或雲端硬碟 App 打開','操作手冊資料夾':'主管任務手冊、LINE 官方帳號說明'};
+var FOLDER_NOTE={'會議議程資料夾':'下次會議的議程；要編輯請用 Safari 或雲端硬碟 App 打開','操作手冊資料夾':'主管任務手冊、LINE 官方帳號說明','OA Plus 操作手冊':'LINE 官方帳號 OA Plus 後台怎麼用'};
+// 每個連結收哪種網址（2026-11-29 加 OA Plus 操作手冊：Claude 網頁）；和 Apps Script 同一條規則
+function folderUrlOk(f){return f.name==='OA Plus 操作手冊'?/^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+$/.test(f.url):/^https:\/\/drive\.google\.com\/\S+$/.test(f.url);}
 function foldersHtml(m){
-  var fs=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(f){return f&&typeof f.url==='string'&&/^https:\/\/drive\.google\.com\/\S+$/.test(f.url);});
+  var fs=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(f){return f&&typeof f.url==='string'&&folderUrlOk(f);});
   if(!fs.length)return '';
   return '<div class="sechead"><h2>資料夾</h2></div><div class="card">'+fs.map(function(f){
     return '<div class="frow"><a class="lnk" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+esc(f.name)+'</a><span class="muted">'+esc(FOLDER_NOTE[f.name]||'')+'</span></div>';}).join('')+'</div>';
+}
+/* 月底盤點連結（Maurice 2026-11-29）：網址存在試算表「設定」，Apps Script 只回給老闆與兩位主管；網頁裡不寫網址 */
+function invUrlOk(u){return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(String(u||''));}
+function invHtml(m){
+  var v=m.data.inventory;if(!v||typeof v!=='object'||!invUrlOk(v.url))return '';
+  return '<div class="sechead"><h2>月底盤點</h2></div><div class="card"><div class="frow"><a class="lnk" href="'+esc(v.url)+'" target="_blank" rel="noopener noreferrer">盤點填寫網頁</a><span class="muted">月底盤點用（晚上 8 點多無法進單後再盤）。按「開始盤點」就會寫進正式盤點表，還沒到盤點時間請不要按</span></div></div>';
 }
 // 會議記錄的來源說明（2026-11-26 起平台讀原文件；舊伺服器沒有 source，照舊說法）
 function meetUrlOk(u){return /^https:\/\/docs\.google\.com\/\S+$/.test(String(u||''));}
@@ -658,6 +666,7 @@ function render(m,nocollect){
       var mt=d.meeting;
       h+=foldHtml('openMt','最新主管會議記錄',mt.state==='ok'?fmtDW(mt.date):(mt.state==='bad'?'資料有問題':'還沒有'),meetingHtml(m,true));
     }
+    h+=invHtml(m);
     h+=foldersHtml(m);
   } else if(m.state==='invalid'){
     h+='<div class="box err"><h3>連結無效，請向 Maurice 索取</h3></div>';
@@ -708,7 +717,7 @@ function apiPost(fn,p){
 }
 
 var CACHE_KEY='board_cache_v1_'+(TEST_MODE?'test':'main');
-function cacheSave(m){try{if(m&&m.state==='ok'){var c=JSON.parse(JSON.stringify(m));if(c.data)c.data.folders=[];localStorage.setItem(CACHE_KEY,JSON.stringify({k:KEY.slice(-8),m:c}));}}catch(e){}}   // 資料夾網址不存進手機
+function cacheSave(m){try{if(m&&m.state==='ok'){var c=JSON.parse(JSON.stringify(m));if(c.data){c.data.folders=[];delete c.data.inventory;}localStorage.setItem(CACHE_KEY,JSON.stringify({k:KEY.slice(-8),m:c}));}}catch(e){}}   // 資料夾網址不存進手機
 function cacheLoad(){try{var c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(c&&c.k===KEY.slice(-8)&&c.m&&c.m.state==='ok')return c.m;}catch(e){}return null;}
 function cacheClear(){try{localStorage.removeItem(CACHE_KEY);}catch(e){}}
 
