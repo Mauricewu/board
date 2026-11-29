@@ -470,9 +470,11 @@ function evHtml(m,o){
 }
 
 /* 最下面的資料夾連結（Maurice 2026-11-23）：網址存在試算表「設定」，由 Apps Script 只回給有專屬連結的人，網頁裡不寫網址 */
-var FOLDER_NOTE={'會議議程資料夾':'下次會議的議程；要編輯請用 Safari 或雲端硬碟 App 打開','操作手冊資料夾':'主管任務手冊、LINE 官方帳號說明'};
+var FOLDER_NOTE={'會議議程資料夾':'下次會議的議程；要編輯請用 Safari 或雲端硬碟 App 打開','操作手冊資料夾':'主管任務手冊、LINE 官方帳號說明','OA Plus 操作手冊':'LINE 官方帳號 OA Plus 後台怎麼用'};
+// 每個連結收哪種網址（2026-11-29 加 OA Plus 操作手冊：Claude 網頁）；和 Apps Script 同一條規則
+function folderUrlOk(f){return f.name==='OA Plus 操作手冊'?/^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+$/.test(f.url):/^https:\/\/drive\.google\.com\/\S+$/.test(f.url);}
 function foldersHtml(m){
-  var fs=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(f){return f&&typeof f.url==='string'&&/^https:\/\/drive\.google\.com\/\S+$/.test(f.url);});
+  var fs=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(f){return f&&typeof f.url==='string'&&folderUrlOk(f);});
   if(!fs.length)return '';
   return '<div class="sechead"><h2>資料夾</h2></div><div class="card">'+fs.map(function(f){
     return '<div class="frow"><a class="lnk" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+esc(f.name)+'</a><span class="muted">'+esc(FOLDER_NOTE[f.name]||'')+'</span></div>';}).join('')+'</div>';
