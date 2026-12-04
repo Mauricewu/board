@@ -156,6 +156,31 @@ details.fold>summary::-webkit-details-marker{display:none}
 details.fold>summary span:last-child{color:#b8bfd0;font-size:13px;text-align:right;overflow-wrap:anywhere;min-width:0;flex:1 1 auto}
 details.fold[open]>summary{border-color:var(--gold)}
 details.fold>.fbody,details.fold>summary+div{margin-top:10px}details.fold>.fbody{display:flex;flex-direction:column;gap:12px}
+/* 交付型關卡（2026-12-04） */
+.kd{display:inline-block;font-size:12px;font-weight:700;padding:1px 6px;border-radius:5px;background:#3b3216;color:var(--gold);margin-right:4px;vertical-align:1px}
+.qc.back{border-color:var(--red)}
+.askbox{background:#241a1a;border-radius:10px;padding:10px 12px;font-size:15px;line-height:1.6;overflow-wrap:anywhere}.askbox b{color:var(--red)}
+.waittx{color:var(--gold)}
+.mini i.wt{background:#8a7330}
+.cb.wt{border-color:var(--gold);color:var(--gold);font-size:14px}
+.ms .m.wt .tx{color:var(--gold)}
+small.wtx{color:var(--gold);font-size:12px}small.bk{color:var(--red);font-size:12px}
+.give{background:#161b27;border:1px solid var(--gold);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.give .lb{font-size:15px;font-weight:700;color:var(--gold);overflow-wrap:anywhere}
+.give textarea{min-height:84px;resize:vertical;font-size:16px}.give textarea.bad{border-color:var(--red)}
+.give .gerr{font-size:14px;color:var(--red)}.give small{font-size:13px;color:#b8bfd0}
+.give .gb{display:flex;gap:8px}.give .go{flex:1;min-height:48px;font-size:16px;border-radius:10px;background:var(--green);color:#0d1018}.give .ghost{min-height:48px;border-radius:10px;font:15px var(--f-body)}
+.qb .main.again{background:var(--gold)}
+.waitbar{display:block;width:100%;text-align:left;background:#3b3216;color:var(--gold);border-radius:10px;padding:12px 14px;font-size:16px;margin-top:12px}
+.bossgate{margin:4px 0 8px 34px;display:flex;flex-direction:column;gap:8px}
+.bossgate .said{background:#161b27;border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}.bossgate .said span{color:var(--muted)}
+.bossgate .gb{display:flex;gap:8px;flex-wrap:wrap}.bossgate .ok{flex:1;min-height:44px;background:var(--green);color:#0d1018;border-radius:10px}
+.bossgate .rt{flex:1;min-height:44px;background:transparent;color:var(--red);border:1px solid var(--red);border-radius:10px;font:15px var(--f-body)}
+.retf{border:1px solid var(--red);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}.retf .lb{color:var(--red);font-weight:700;font-size:14px}
+.retf textarea{min-height:72px;resize:vertical;font-size:16px}.retf .go{flex:1;min-height:44px;background:var(--red);color:#fff;border-radius:10px}
+.kbtn{display:flex;gap:6px;margin:0 0 6px 40px}.kbtn button{flex:1;min-height:36px;font:13px var(--f-body);background:transparent;color:#b8bfd0;border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+.kbtn button.on{background:var(--gold);color:#0d1018;border-color:var(--gold);font-weight:700}.kbtn button.on.k0{background:var(--green);border-color:var(--green)}.kbtn button:disabled{opacity:.5}
+.khelp{font-size:13px;color:#b8bfd0;line-height:1.6;background:#161b27;border-radius:8px;padding:8px 10px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -172,7 +197,7 @@ var STATUSES = ['未開始', '進行中', '完成', '卡住'];
 var MAX_MS = 15;
 var CATS = ['包場', '活動', '保養', '公休', '其他'];
 var CAT_PILL = { '包場': 'yel', '活動': 's2', '保養': 's3', '公休': 'red', '其他': '' };
-var ui = { det: {}, stuck: {}, openCal: false, openMt: false, logged: false, evForm: false, openMeet: false, armed: null, form: null, showArchived: false, openDone: false, busy: false, cheer: {}, pop: null, timer: null };
+var ui = { det: {}, stuck: {}, openCal: false, openMt: false, logged: false, evForm: false, openMeet: false, armed: null, form: null, showArchived: false, openDone: false, busy: false, cheer: {}, pop: null, timer: null, give: {}, giveErr: {}, ret: null };
 var drafts = {};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -315,6 +340,19 @@ function restore(){
 function clearDrafts(prefix){Object.keys(drafts).forEach(function(k){if(k.indexOf(prefix)===0)delete drafts[k];});}
 
 /* ---------- 畫面 ---------- */
+/* ---------- 交付型關卡（2026-12-04）：一般／交付／老闆確認 ---------- */
+var KIND_TAG={'交付':'交付','確認':'老闆確認'};
+function gateOn(m){return !!(m&&m.data&&m.data.gateVer>=1);}   // 伺服器認得關卡類型才顯示類型選擇（舊伺服器沒有這欄）
+function kindOf(x){return x&&(x.kind==='交付'||x.kind==='確認')?x.kind:'';}
+function isWaiting(x){return kindOf(x)==='確認'&&!x.done&&!!String(x.sentAt||'').trim();}
+function isBack(x){return !!x&&!x.done&&!isWaiting(x)&&!!kindOf(x)&&!!String(x.backAt||'').trim();}
+function kindTag(x){var k=kindOf(x);return k?'<span class="kd">'+KIND_TAG[k]+'</span>':'';}
+// 交出的內容要有中文字、英文字母或數字（和 Apps Script 同一條規則）
+function giveOk(v){return /[0-9A-Za-z㐀-䶿一-鿿豈-﫿０-９Ａ-Ｚａ-ｚ]/.test(String(v||''));}
+function lastSaid(t,pres){var r='';t.replies.forEach(function(p){var s=String(p.text||'');pres.forEach(function(pre){if(s.indexOf(pre)===0)r=s.slice(pre.length);});});return r;}
+function backAsk(t,x){return lastSaid(t,['【退回】第 '+x.order+' 關「'+x.text+'」：']);}   // 老闆最近一次退回這一關的提問
+function lastGive(t,x){return lastSaid(t,['【交付】第 '+x.order+' 關「'+x.text+'」：','【交給老闆確認】第 '+x.order+' 關「'+x.text+'」：']);}
+function waitCount(m){var n=0;m.data.tasks.forEach(function(t){if(!t.archived)t.ms.forEach(function(x){if(isWaiting(x))n++;});});return n;}
 function isBoss(m){return m.me&&m.me.role==='老闆';}
 function isMine(t,m){return !!(m.me&&t.owners.indexOf(m.me.name)>=0);}
 function needAck(t,m){return !t.archived&&t.status!=='完成'&&isMine(t,m)&&!t.replies.some(function(r){return r.who===m.me.name;})&&!t.ms.some(function(x){return x.done&&x.by===m.me.name;});}
@@ -368,13 +406,27 @@ function taskHtml(t,m){
 
   h+='<div class="ms">';
   t.ms.forEach(function(x){
-    h+='<div class="m'+(x.done?' done':'')+'">'+
+    var k=kindOf(x),wt=isWaiting(x),dlv=k==='交付'&&x.done;
+    h+='<div class="m'+(x.done?' done':'')+(wt?' wt':'')+'">'+
       (ro||!can?'<span class="cb'+(x.done?' on':'')+'" style="text-align:center">'+(x.done?'✓':'')+'</span>'
          :'<button class="cb'+(x.done?' on':'')+'" data-act="tick" data-id="'+esc(t.id)+'" data-order="'+x.order+'" data-to="'+(x.done?'0':'1')+'" aria-pressed="'+(x.done?'true':'false')+'" aria-label="'+esc(x.text)+'">'+(x.done?'✓':'')+'</button>')+
-      '<span class="tx">'+esc(x.text)+'</span>'+(x.done?'<small>'+esc(x.by)+' '+fmtT(x.at)+'</small>':'')+'</div>';
+      '<span class="tx">'+kindTag(x)+esc(x.text)+(wt?'　<small class="wtx">等你確認｜'+fmtT(x.sentAt)+' 交</small>':'')+(isBack(x)?'　<small class="bk">已退回 '+fmtT(x.backAt)+'</small>':'')+'</span>'+(x.done?'<small>'+esc(x.by)+' '+fmtT(x.at)+'</small>':'')+'</div>';
+    if(!ro&&boss&&(wt||dlv)){   // 等你確認：確認通過／用提問退回；已交付：可以用提問退回
+      var said=lastGive(t,x),rk=t.id+':'+x.order;
+      h+='<div class="bossgate">';
+      if(said)h+='<div class="said"><span>'+(wt?'【交給老闆確認】':'【交付】')+'第 '+x.order+' 關：</span>'+escBr(said)+'</div>';
+      if(ui.ret===rk){
+        h+='<div class="retf"><label class="lb" for="rt-'+esc(rk)+'">用提問退回第 '+x.order+' 關</label><textarea id="rt-'+esc(rk)+'" data-k="ret:'+esc(rk)+'" maxlength="500" placeholder="例如：這個數量是照平日還是假日的桌數算的？"></textarea>'+
+           '<small class="muted">送出後第 '+x.order+' 關'+(wt?'回到沒交':'取消勾')+'、整筆回到進行中；不寄信，成員下次打開會看到紅色「老闆退回」</small>'+
+           '<div class="gb"><button class="go" data-act="ret-go" data-id="'+esc(t.id)+'" data-order="'+x.order+'">送出退回</button><button class="ghost" data-act="ret-cancel">不送了</button></div></div>';
+      }else{
+        h+='<div class="gb">'+(wt?'<button class="ok" data-act="confirm" data-id="'+esc(t.id)+'" data-order="'+x.order+'">確認通過</button>':'')+
+           '<button class="rt" data-act="ret-open" data-id="'+esc(t.id)+'" data-order="'+x.order+'">用提問退回</button></div>';
+      }
+      h+='</div>';
+    }
   });
   h+='</div>';
-
   h+='<div class="row">狀態：';
   if(ro||!can){h+=esc(t.status||'（未填）');}
   else{
@@ -410,7 +462,10 @@ function formHtml(m){
   for(var i=0;i<f.msCount;i++){
     var lab=(f.mode==='edit'&&i<f.orders.length)?f.orders[i]:(f.mode==='edit'?'新':(i+1));
     h+='<div class="msrow"><span>'+lab+'</span><input data-k="f:ms:'+i+'" maxlength="60"></div>';
+    if(gateOn(m)){var fk=f.kinds[i]||'',lk=!!(f.locked&&f.locked[i]);
+      h+='<div class="kbtn">'+[['','一般'],['交付','交付'],['確認','老闆確認']].map(function(o,j){return '<button data-act="form-kind" data-i="'+i+'" data-kind="'+o[0]+'" class="'+(fk===o[0]?'on ':'')+'k'+j+'"'+(lk?' disabled':'')+'>'+o[1]+'</button>';}).join('')+'</div>';}
   }
+  if(gateOn(m))h+='<div class="khelp"><b>關卡怎麼選</b>：一般＝做了就好；交付＝要交出內容你才知道（數量、時程、開封數）；老闆確認＝要你點頭才算（「你說可以」「跟你確認日期」），成員交了要等你按「確認通過」才打勾'+(f.mode==='edit'?'；已打勾的關卡不能改類型':'')+'</div>';
   h+='</div><div class="row"><button class="ghost sm" data-act="form-addms"'+(f.msCount>=MAX_MS?' disabled':'')+'>＋再加一格</button>'+
      '<button data-act="form-submit">送出</button><button class="ghost" data-act="form-cancel">取消</button></div></div>';
   return h;
@@ -536,41 +591,74 @@ function helloHtml(m,todo){   // 最上面：你有幾件要做＋最近期限�
 function qCard(t,m){
   var ro=t.archived,mine=isMine(t,m),dt=doneToday(t,m),open=!!ui.det[t.id];
   var total=t.ms.length,done=t.ms.filter(function(x){return x.done;}).length,all=total>0&&done===total;
-  var next=null;t.ms.forEach(function(x){if(!next&&!x.done)next=x;});
+  var back=null,next=null,wait=null;   // 交付型關卡（2026-12-04）：被退回的關卡優先；等老闆確認的關卡跳過
+  t.ms.forEach(function(x){if(!back&&isBack(x))back=x;if(!wait&&isWaiting(x))wait=x;if(!next&&!x.done&&!isWaiting(x))next=x;});
+  var target=back||next;
   var ack=needAck(t,m);
-  var h='<div class="qc'+(open?' open':'')+(ro?' gone':'')+'" data-card="'+esc(t.id)+'"><div class="qh"><div>';
+  var h='<div class="qc'+(open?' open':'')+(ro?' gone':'')+(back&&!ro&&t.status!=='完成'?' back':'')+'" data-card="'+esc(t.id)+'"><div class="qh"><div>';
   if(!mine||t.owners.length>1)h+='<div class="who2" style="margin-bottom:4px">'+ownersHtml(t,m)+'</div>';
   h+='<div class="qt">'+esc(t.title)+'</div></div><div class="tags">';
   if(ack)h+='<span class="pill red">新交辦</span>';
   else if(t.unreplied)h+='<span class="pill yel">未回覆</span>';
+  if(back&&!ro&&t.status!=='完成')h+='<span class="pill red">老闆退回</span>';
+  if(wait&&!ro&&t.status!=='完成')h+='<span class="pill yel">等老闆確認</span>';
   if(t.status==='卡住'&&!ro)h+='<span class="pill s4">卡住</span>';
   if(ro)h+='<span class="pill">已封存</span>';
   if(dt)h+='<span class="pill s3">今天完成</span>';
   else if(t.status==='完成')h+='<span class="pill s3">完成</span>';
   h+=dueTag(t,m)+'</div></div>';
-  h+='<div class="qn">'+(t.status==='完成'?'<b>已完成</b>'+(total&&!all?'（還有關卡沒勾）':''):(total?(all?'<b>關卡都勾完了</b>'+(mine&&!ro?'（要重做哪一關，到「細節」取消那一關的勾）':''):'下一步：<b>'+esc(next.text)+'</b>'):'還沒有關卡'))+'</div>';
+  if(back&&!ro&&t.status!=='完成'){var ask=backAsk(t,back);if(ask)h+='<div class="askbox"><b>Maurice 問：</b><div>'+escBr(ask)+'</div></div>';}
+  var qn;
+  if(t.status==='完成')qn='<b>已完成</b>'+(total&&!all?'（還有關卡沒勾）':'');
+  else if(!total)qn='還沒有關卡';
+  else if(all)qn='<b>關卡都勾完了</b>'+(mine&&!ro?'（要重做哪一關，到「細節」取消那一關的勾）':'');
+  else{
+    qn='';
+    if(wait)qn+='<span class="waittx">等 Maurice 確認「'+esc(wait.text)+'」</span>'+(target?'<br>':'');
+    if(target)qn+=(wait?'可以先做下一步：':'下一步：')+kindTag(target)+'<b>'+esc(target.text)+'</b>';
+    else if(wait)qn='<span class="waittx">關卡都交了，等 Maurice 確認「'+esc(wait.text)+'」後才算完成</span>';
+  }
+  h+='<div class="qn">'+qn+'</div>';
   if(total){
     h+='<div class="mini">';
-    t.ms.forEach(function(x){h+='<i'+(x.done?' class="on"':'')+'></i>';});
+    t.ms.forEach(function(x){h+='<i'+(x.done?' class="on"':(isWaiting(x)?' class="wt"':''))+'></i>';});
     h+='<span>'+done+'／'+total+'</span></div>';
   }
   if(t.status==='卡住'&&!ro&&!dt)h+='<div class="stucknote">已標成卡住，Maurice 會收到通知'+(mine?'；解決了按「細節」裡的「不卡了，繼續做」':'')+'</div>';
   if(dt)h+='<div class="cap" style="margin-top:0"><b>今天完成，先留在這裡；明天會收進最下面「已完成」。</b></div>';
   var fx=ui.cheer[t.id];
-  if(fx&&fx.ms)h+='<div class="just cheer-fx" role="status">已記下「'+esc(fx.ms)+'」，可以直接做下一件（按錯了到「細節」取消勾選）</div>';
+  if(fx&&fx.ms)h+='<div class="just cheer-fx" role="status">'+(fx.wait?'已交給 Maurice 確認「'+esc(fx.ms)+'」，等他確認；可以先做下一件':(fx.give?'已交出「'+esc(fx.ms)+'」，Maurice 會收到信；可以直接做下一件':'已記下「'+esc(fx.ms)+'」，可以直接做下一件（按錯了到「細節」取消勾選）'))+'</div>';
   if(t.problems.length)h+='<div class="cardwarn">這筆資料有問題，請告訴 Maurice：'+t.problems.map(esc).join('；')+'</div>';
-  var main='';
+  var main='',giveBox='';
   var ackPending=Q.some(function(j){return j.fn==='addReply'&&j.p&&j.p.id===t.id&&j.p.text==='收到';});
   if(!ro&&mine&&ackPending&&!ack)main='<button class="main" disabled>已收到，存檔中…</button>';
   else if(!ro&&mine&&t.status==='卡住'&&!ack)main='<button class="main" data-act="unstuck" data-id="'+esc(t.id)+'">不卡了，繼續做</button>';
   else if(!ro&&mine){
     if(ack)main='<button class="main" data-act="ack" data-id="'+esc(t.id)+'">收到</button>';
-    else if(next&&t.status!=='完成')main='<button class="main" data-act="step" data-id="'+esc(t.id)+'" data-order="'+next.order+'">這一步做完了</button>';
-    else if(t.status!=='完成')main='<button class="main" data-act="finish" data-id="'+esc(t.id)+'">標成完成</button>';   // 關卡都勾完（或沒有關卡）但狀態還沒變完成：成員畫面沒有狀態選單，用這顆收尾
+    else if(target&&t.status!=='完成'){
+      var gk=kindOf(target);
+      if(!gk)main='<button class="main" data-act="step" data-id="'+esc(t.id)+'" data-order="'+target.order+'">這一步做完了</button>';
+      else if(ui.give[t.id]===target.order)giveBox=giveHtml(t,target);
+      else main='<button class="main'+(back===target?' again':'')+'" data-act="give-open" data-id="'+esc(t.id)+'" data-order="'+target.order+'">'+(back===target?'再交一次':(gk==='交付'?'交出這一步':'交給老闆確認'))+'</button>';
+    }
+    else if(!wait&&t.status!=='完成')main='<button class="main" data-act="finish" data-id="'+esc(t.id)+'">標成完成</button>';   // 關卡都勾完（或沒有關卡）但狀態還沒變完成：成員畫面沒有狀態選單，用這顆收尾。有關卡等老闆確認時不出現
   }
+  if(!giveBox&&!ro&&mine&&ui.give[t.id]){   // 從「細節」點開的交出框（不是大按鈕指的那一關）
+    var gx=null;t.ms.forEach(function(x){if(x.order===ui.give[t.id]&&!x.done&&!isWaiting(x)&&kindOf(x))gx=x;});
+    if(gx){giveBox=giveHtml(t,gx);main='';}
+  }
+  h+=giveBox;
   h+='<div class="qb">'+main+'<button class="det'+(main?'':' wide')+'" data-act="det" data-id="'+esc(t.id)+'" aria-label="'+(open?'收起':'細節')+'：'+esc(t.title)+'" aria-expanded="'+(open?'true':'false')+'">'+(open?'收起':'細節')+'</button></div>';
   if(open)h+=qDetail(t,m);
   return h+'</div>';
+}
+function giveHtml(t,x){   // 成員交出內容的框（R1：上方寫「要交：關卡名」）
+  var k='give:'+t.id+':'+x.order,err=ui.giveErr[t.id];
+  return '<div class="give"><label class="lb" for="gv-'+esc(t.id)+'">要交：'+esc(x.text)+'</label>'+
+    '<textarea id="gv-'+esc(t.id)+'" data-k="'+esc(k)+'" maxlength="500"'+(err?' class="bad"':'')+' placeholder="'+(kindOf(x)==='確認'?'例如：建議 12/17，避開盤點':'例如：開封 342、點擊 57')+'"></textarea>'+
+    (err?'<div class="gerr">請寫出要交的內容（數字、文字或連結都可以）</div>':'')+
+    '<small>'+(kindOf(x)==='確認'?'送出後會存成一則回覆，Maurice 會收到信；要等他確認這一關才算做完':'送出後會存成一則回覆，Maurice 會收到信')+'</small>'+
+    '<div class="gb"><button class="go" data-act="give-go" data-id="'+esc(t.id)+'" data-order="'+x.order+'">送出</button><button class="ghost" data-act="give-cancel" data-id="'+esc(t.id)+'">先不送</button></div></div>';
 }
 function qDetail(t,m){
   var ro=t.archived||(t.status==='完成'&&!doneToday(t,m)),mine=isMine(t,m);   // 已完成的舊交辦只能看、能回覆，不能勾
@@ -578,10 +666,13 @@ function qDetail(t,m){
   if(t.ms.length){
     h+='<div class="ms">';
     t.ms.forEach(function(x){
-      h+='<div class="m'+(x.done?' done':'')+'">'+
-        (ro||!mine?'<span class="cb'+(x.done?' on':'')+'" style="text-align:center">'+(x.done?'✓':'')+'</span>'
-           :'<button class="cb'+(x.done?' on':'')+'" data-act="tick" data-id="'+esc(t.id)+'" data-order="'+x.order+'" data-to="'+(x.done?'0':'1')+'" aria-pressed="'+(x.done?'true':'false')+'" aria-label="'+esc(x.text)+'">'+(x.done?'✓':'')+'</button>')+
-        '<span class="tx">'+esc(x.text)+'</span>'+(x.done?'<small>'+esc(x.by)+' '+fmtT(x.at)+'</small>':'')+'</div>';
+      var k=kindOf(x),wt=isWaiting(x),box;
+      if(wt)box='<span class="cb wt" style="text-align:center">◷</span>';
+      else if(ro||!mine||(k==='確認'&&x.done))box='<span class="cb'+(x.done?' on':'')+'" style="text-align:center">'+(x.done?'✓':'')+'</span>';
+      else if(k&&!x.done)box='<button class="cb" data-act="give-open" data-id="'+esc(t.id)+'" data-order="'+x.order+'" aria-label="'+(k==='確認'?'交給老闆確認：':'交出：')+esc(x.text)+'"></button>';
+      else box='<button class="cb'+(x.done?' on':'')+'" data-act="tick" data-id="'+esc(t.id)+'" data-order="'+x.order+'" data-to="'+(x.done?'0':'1')+'" aria-pressed="'+(x.done?'true':'false')+'" aria-label="'+esc(x.text)+'">'+(x.done?'✓':'')+'</button>';
+      h+='<div class="m'+(x.done?' done':'')+(wt?' wt':'')+'">'+box+
+        '<span class="tx">'+kindTag(x)+esc(x.text)+(wt?'　<small class="wtx">等老闆確認</small>':'')+(isBack(x)?'　<small class="bk">老闆退回</small>':'')+'</span>'+(x.done?'<small>'+esc(x.by)+' '+fmtT(x.at)+'</small>':'')+'</div>';
     });
     h+='</div>';
   }
@@ -634,6 +725,8 @@ function render(m,nocollect){
     var open=openOrder(list.filter(function(t){return t.status!=='完成'||doneToday(t,m);}),m),fin=list.filter(function(t){return t.status==='完成'&&!doneToday(t,m);});
     var card=boss?taskHtml:qCard;
     if(boss){
+      var wn=waitCount(m);
+      if(wn)h+='<button class="waitbar" data-act="goto-wait">等你確認 '+wn+' 件 ▸</button>';
       h+='<div class="sechead"><h2>交辦事項</h2><div>';
       h+='<label class="muted" style="font-size:13px"><input type="checkbox" data-act="show-archived"'+(ui.showArchived?' checked':'')+'> 顯示封存</label>　<button data-act="new-form">＋ 新增交辦</button>';
       h+='</div></div>';
@@ -779,7 +872,7 @@ function runQ(){
 }
 function qFail(msg){
   collect();   // 先收畫面上現在的字，再把沒存成功的還回去
-  Q.forEach(function(j){if(j.dk&&j.dv&&!drafts[j.dk]){drafts[j.dk]=j.dv;if(j.dk.indexOf('stuck:')===0){ui.stuck[j.p.id]=true;ui.det[j.p.id]=true;}}});   // 沒存成功的打字還回去，不用重打
+  Q.forEach(function(j){if(j.dk&&j.dv&&!drafts[j.dk]){drafts[j.dk]=j.dv;if(j.dk.indexOf('stuck:')===0){ui.stuck[j.p.id]=true;ui.det[j.p.id]=true;}if(j.dk.indexOf('give:')===0)ui.give[j.p.id]=j.p.order;}});   // 沒存成功的打字還回去，不用重打
   var n=Q.length;Q=[];showSaving();ui.cheer={};
   toast(msg+'。畫面已換回試算表裡的樣子'+(n>1?'，後面 '+(n-1)+' 個動作也沒有存，請再按一次':'')+'。',true);
   if(LAST)MODEL=JSON.parse(LAST);
@@ -813,14 +906,14 @@ function findTask(m,id){var r=null;((m.data&&m.data.tasks)||[]).forEach(function
 
 function openNew(){
   clearDrafts('f:');
-  ui.form={mode:'new',msCount:3};
+  ui.form={mode:'new',msCount:3,kinds:['','',''],locked:[]};
   drafts['f:start']=MODEL.data.today;
   render(MODEL);
 }
 function openEdit(id){
   var t=findTask(MODEL,id);if(!t)return;
   clearDrafts('f:');
-  ui.form={mode:'edit',id:id,orders:t.ms.map(function(x){return x.order;}),msCount:t.ms.length};
+  ui.form={mode:'edit',id:id,orders:t.ms.map(function(x){return x.order;}),msCount:t.ms.length,kinds:t.ms.map(function(x){return kindOf(x);}),locked:t.ms.map(function(x){return !!x.done;})};
   drafts['f:title']=t.title;drafts['f:start']=t.start;drafts['f:due']=t.due;
   MODEL.people.forEach(function(p,i){drafts['f:own:'+i]=t.owners.indexOf(p.name)>=0?'1':'';});
   t.ms.forEach(function(x,i){drafts['f:ms:'+i]=x.text;});
@@ -845,12 +938,14 @@ function submitForm(){
   if(f.mode==='new'){
     var ms=[];for(var i=0;i<f.msCount;i++)ms.push(drafts['f:ms:'+i]||'');
     base.milestones=ms;
+    if(gateOn(MODEL))base.kinds=f.kinds.slice(0,f.msCount).map(function(k){return k||'';});
     send('addTask',base,function(){ui.form=null;clearDrafts('f:');});
   }else{
     base.id=f.id;base.msTexts={};base.newMs=[];
+    var gk=gateOn(MODEL);if(gk){base.msKinds={};base.newKinds=[];}
     for(var j=0;j<f.msCount;j++){
-      if(j<f.orders.length)base.msTexts[f.orders[j]]=drafts['f:ms:'+j]||'';
-      else base.newMs.push(drafts['f:ms:'+j]||'');
+      if(j<f.orders.length){base.msTexts[f.orders[j]]=drafts['f:ms:'+j]||'';if(gk)base.msKinds[f.orders[j]]=f.kinds[j]||'';}
+      else{base.newMs.push(drafts['f:ms:'+j]||'');if(gk)base.newKinds.push(f.kinds[j]||'');}
     }
     send('editTask',base,function(){ui.form=null;clearDrafts('f:');});
   }
@@ -882,6 +977,44 @@ $('app').addEventListener('click',function(e){
       ui.pop={id:id,order:order};
       ui.cheer[id]=(d===t.ms.length)?{text:'全部完成！',gold:true,ms:mt}:{text:'又前進一格　'+d+'／'+t.ms.length,gold:false,ms:mt};
     });
+  }else if(act==='give-open'){
+    collect();ui.give[id]=parseInt(el.getAttribute('data-order'),10);ui.giveErr[id]=false;render(MODEL,true);
+    try{var gb=document.querySelector('[data-card="'+id+'"] .give');if(gb){var gr=gb.getBoundingClientRect();if(gr.bottom>window.innerHeight||gr.top<0)gb.scrollIntoView({block:'center',behavior:'smooth'});var gt=gb.querySelector('textarea');if(gt)gt.focus({preventScroll:true});}}catch(e){}
+  }else if(act==='give-cancel'){
+    collect();ui.give[id]=null;ui.giveErr[id]=false;render(MODEL,true);
+  }else if(act==='give-go'){
+    collect();
+    var gOrd=parseInt(el.getAttribute('data-order'),10),gKey='give:'+id+':'+gOrd,gText=(drafts[gKey]||'').replace(/\r/g,'').trim();
+    if(!giveOk(gText)){ui.giveErr[id]=true;render(MODEL,true);try{var ge=document.querySelector('[data-card="'+id+'"] .give textarea');if(ge)ge.focus({preventScroll:true});}catch(e){}return;}   // R5：只有空白或標點，擋下、字留著
+    if(ui.busy||ui.stale)return;
+    var gt0=findTask(MODEL,id),gx0=null;if(gt0)gt0.ms.forEach(function(x){if(x.order===gOrd)gx0=x;});
+    if(!gx0||gx0.done||isWaiting(gx0)||!kindOf(gx0))return;   // 畫面舊了：不重送
+    ui.give[id]=null;ui.giveErr[id]=false;
+    quick('submitMs',{id:id,order:gOrd,text:gText},function(t){
+      delete drafts[gKey];
+      t.ms.forEach(function(x){if(x.order!==gOrd)return;
+        var k=kindOf(x);
+        t.replies.push({who:MODEL.me.name,time:nowStr(),text:'【'+(k==='交付'?'交付':'交給老闆確認')+'】第 '+x.order+' 關「'+x.text+'」：'+gText});
+        x.backAt='';
+        if(k==='交付'){x.done=true;x.by=MODEL.me.name;x.at=MODEL.data.today+nowStr().slice(10);autoStatus(t);ui.cheer[id]={text:'',give:true,ms:x.text};}
+        else{x.sentAt=MODEL.data.today+nowStr().slice(10)+':00';if(t.status==='未開始')t.status='進行中';ui.cheer[id]={text:'',wait:true,ms:x.text};}
+      });
+    },gKey);
+  }else if(act==='confirm'){
+    send('confirmMs',{id:id,order:parseInt(el.getAttribute('data-order'),10)});
+  }else if(act==='ret-open'){
+    collect();ui.ret=id+':'+el.getAttribute('data-order');render(MODEL,true);
+    try{var rt=document.querySelector('.retf textarea');if(rt)rt.focus({preventScroll:true});}catch(e){}
+  }else if(act==='ret-cancel'){
+    collect();ui.ret=null;render(MODEL,true);
+  }else if(act==='ret-go'){
+    collect();
+    var rOrd=el.getAttribute('data-order'),rKey='ret:'+id+':'+rOrd,rText=(drafts[rKey]||'').replace(/\r/g,'').trim();
+    if(!giveOk(rText)){toast('請寫出要問的問題',true);return;}
+    send('returnMs',{id:id,order:parseInt(rOrd,10),text:rText},function(){ui.ret=null;delete drafts[rKey];});
+  }else if(act==='goto-wait'){
+    var wt0=null;MODEL.data.tasks.forEach(function(t){if(!wt0&&!t.archived&&t.ms.some(isWaiting))wt0=t;});
+    if(wt0){try{var wc=document.querySelector('[data-card="'+wt0.id+'"]');if(wc)wc.scrollIntoView({block:'start',behavior:'smooth'});}catch(e){}}
   }else if(act==='det'){
     collect();ui.det[id]=!ui.det[id];if(!ui.det[id])ui.stuck[id]=false;render(MODEL,true);
   }else if(act==='stuck'){
@@ -918,7 +1051,8 @@ $('app').addEventListener('click',function(e){
   }else if(act==='new-form'){openNew();}
   else if(act==='edit-form'){openEdit(id);}
   else if(act==='form-cancel'){ui.form=null;clearDrafts('f:');render(MODEL);}
-  else if(act==='form-addms'){collect();if(ui.form.msCount<MAX_MS){ui.form.msCount++;render(MODEL);}}
+  else if(act==='form-addms'){collect();if(ui.form.msCount<MAX_MS){ui.form.msCount++;ui.form.kinds.push('');render(MODEL);}}
+  else if(act==='form-kind'){collect();var ki=parseInt(el.getAttribute('data-i'),10);if(ui.form&&!(ui.form.locked&&ui.form.locked[ki])){ui.form.kinds[ki]=el.getAttribute('data-kind')||'';render(MODEL);}}
   else if(act==='form-submit'){submitForm();}
   else if(act==='ev-new'){openEv();}
   else if(act==='ev-cancel'){ui.evForm=false;clearDrafts('e:');render(MODEL);}
