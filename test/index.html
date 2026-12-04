@@ -347,12 +347,18 @@ function kindOf(x){return x&&(x.kind==='交付'||x.kind==='確認')?x.kind:'';}
 function isWaiting(x){return kindOf(x)==='確認'&&!x.done&&!!String(x.sentAt||'').trim();}
 function isBack(x){return !!x&&!x.done&&!isWaiting(x)&&!!kindOf(x)&&!!String(x.backAt||'').trim();}
 function kindTag(x){var k=kindOf(x);return k?'<span class="kd">'+KIND_TAG[k]+'</span>':'';}
-// 交出的內容要有中文字、英文字母或數字（和 Apps Script 同一條規則）
-function giveOk(v){return /[0-9A-Za-z㐀-䶿一-鿿豈-﫿０-９Ａ-Ｚａ-ｚ]/.test(String(v||''));}
-function lastSaid(t,pres){var r='';t.replies.forEach(function(p){var s=String(p.text||'');pres.forEach(function(pre){if(s.indexOf(pre)===0)r=s.slice(pre.length);});});return r;}
-function backAsk(t,x){return lastSaid(t,['【退回】第 '+x.order+' 關「'+x.text+'」：']);}   // 老闆最近一次退回這一關的提問
-function lastGive(t,x){return lastSaid(t,['【交付】第 '+x.order+' 關「'+x.text+'」：','【交給老闆確認】第 '+x.order+' 關「'+x.text+'」：']);}
-function waitCount(m){var n=0;m.data.tasks.forEach(function(t){if(!t.archived)t.ms.forEach(function(x){if(isWaiting(x))n++;});});return n;}
+// 交出的內容要有中文字（含〇、注音、假名）、英文字母或數字（和 Apps Script 同一條規則；方框數字表情符號不算數字）
+function giveOk(v){return typeof v==='string'&&/[0-9A-Za-z〇぀-ヿ㄀-ㄯㆠ-ㆿ㐀-䶿一-鿿豈-﫿０-９Ａ-Ｚａ-ｚ]/.test(v.replace(/[0-9#*]️?⃣/g,''));}
+function saidAt(t,kinds,order,at,name){   // 找「【kinds】第 order 關「…」：內容」而且時間＝at 的那一則；回內容
+  at=String(at||'').trim();if(!at)return '';var r='';
+  t.replies.forEach(function(p){if(String(p.time||'').trim()!==at)return;var s=String(p.text||'');
+    kinds.forEach(function(k){var pre='【'+k+'】第 '+order+' 關「';if(s.indexOf(pre)!==0)return;
+      var full=pre+name+'」：';if(s.indexOf(full)===0){r=s.slice(full.length);return;}
+      var q=s.indexOf('」：',pre.length);r=q>=0?s.slice(q+2):s;});});
+  return r;}
+function backAsk(t,x){return saidAt(t,['退回'],x.order,x.backAt,x.text);}   // 老闆退回這一關的提問
+function lastGive(t,x){return isWaiting(x)?saidAt(t,['交給老闆確認'],x.order,x.sentAt,x.text):saidAt(t,['交付'],x.order,x.at,x.text);}   // 成員交出的內容（老闆直接勾的沒有）
+function waitCount(m){var n=0;m.data.tasks.forEach(function(t){if(!t.archived&&t.ms.some(isWaiting))n++;});return n;}   // 算件數（一件有兩關等確認算一件）
 function isBoss(m){return m.me&&m.me.role==='老闆';}
 function isMine(t,m){return !!(m.me&&t.owners.indexOf(m.me.name)>=0);}
 function needAck(t,m){return !t.archived&&t.status!=='完成'&&isMine(t,m)&&!t.replies.some(function(r){return r.who===m.me.name;})&&!t.ms.some(function(x){return x.done&&x.by===m.me.name;});}
@@ -417,7 +423,7 @@ function taskHtml(t,m){
       if(said)h+='<div class="said"><span>'+(wt?'【交給老闆確認】':'【交付】')+'第 '+x.order+' 關：</span>'+escBr(said)+'</div>';
       if(ui.ret===rk){
         h+='<div class="retf"><label class="lb" for="rt-'+esc(rk)+'">用提問退回第 '+x.order+' 關</label><textarea id="rt-'+esc(rk)+'" data-k="ret:'+esc(rk)+'" maxlength="500" placeholder="例如：這個數量是照平日還是假日的桌數算的？"></textarea>'+
-           '<small class="muted">送出後第 '+x.order+' 關'+(wt?'回到沒交':'取消勾')+'、整筆回到進行中；不寄信，成員下次打開會看到紅色「老闆退回」</small>'+
+           '<small class="muted">送出後第 '+x.order+' 關'+(wt?'回到沒交':'取消勾')+'；整筆原本是完成的會回到進行中；不寄信，成員下次打開會看到紅色「老闆退回」</small>'+
            '<div class="gb"><button class="go" data-act="ret-go" data-id="'+esc(t.id)+'" data-order="'+x.order+'">送出退回</button><button class="ghost" data-act="ret-cancel">不送了</button></div></div>';
       }else{
         h+='<div class="gb">'+(wt?'<button class="ok" data-act="confirm" data-id="'+esc(t.id)+'" data-order="'+x.order+'">確認通過</button>':'')+
