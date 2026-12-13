@@ -221,6 +221,14 @@ var SPECIAL = { EVERY: 30000, MS: 2500, CHI_FIRST: 10000, CHI_EVERY_MK: 10000 };
 function inSpecial(el,first,every){every=every||SPECIAL.EVERY;return el>=first&&(el-first)%every<SPECIAL.MS;}
 /* 吉娃娃嚎叫間隔：行銷打開時每 10 秒，老闆與兩位主管打開時照舊每 30 秒（2026-11-26 Maurice 選 B）。 */
 function chiEvery(){try{return (MODEL&&MODEL.me&&MODEL.me.role==='行銷')?SPECIAL.CHI_EVERY_MK:SPECIAL.EVERY;}catch(e){return SPECIAL.EVERY;}}
+/* 吉娃娃叫聲（2026-12-13 Maurice 選）：只有行銷打開時，每次嚎叫一開始放一次又仁錄的狗叫（約 0.7 秒，不重複）。
+   手機規定要先點一下畫面才准出聲，所以第一次點畫面時先「解鎖」；沒點過就安靜照常。聲音出錯不影響其他東西。 */
+var BARK={a:null,ok:false,on:false};
+function barkIsMk(){try{return !!(MODEL&&MODEL.me&&MODEL.me.role==='行銷');}catch(e){return false;}}
+function barkGet(){if(!BARK.a){BARK.a=new Audio(ART.chi_walk1.replace('chi_walk1.webp','chi_bark.mp3'));BARK.a.preload='auto';}return BARK.a;}
+function barkUnlock(){try{if(BARK.ok||!barkIsMk())return;var a=barkGet();a.muted=true;var p=a.play();var done=function(){try{a.pause();a.currentTime=0;a.muted=false;BARK.ok=true;}catch(e){}};if(p&&p.then)p.then(done,function(){a.muted=false;});else done();}catch(e){}}
+function barkPlay(){try{if(!BARK.ok||!barkIsMk())return;var a=barkGet();a.currentTime=0;var p=a.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+['pointerdown','touchend','keydown'].forEach(function(ev){try{document.addEventListener(ev,barkUnlock,true);}catch(e){}});
 
 function officeModel(m){
   var tasks=(m.data&&m.data.tasks)||[], res={neichang:null,waichang:null,chi:null};
@@ -313,6 +321,7 @@ function startOffice(){
           for(var k in chi.list){var im=chi.list[k];im.style.left=OFFICE.x+'%';im.style.bottom=(CHI.BOTTOM+bob)+'%';im.classList[OFFICE.dir<0?'add':'remove']('flip');}
           chi.bub.style.left=OFFICE.x+'%';chi.bub.classList[alert&&!howl?'add':'remove']('alert');
           if(chi.bub.getAttribute('data-txt')!==txt){chi.bub.setAttribute('data-txt',txt);chi.bub.textContent=txt;}
+          if(howl&&!BARK.on)barkPlay();BARK.on=howl;
           var mode=howl?'howl':'walk';if(chi.pc.getAttribute('data-mode')!==mode)chi.pc.setAttribute('data-mode',mode);
         }
         OFFICE.raf=requestAnimationFrame(frame);
