@@ -59,6 +59,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body)}
 .foot button{font:inherit;font-size:15px;padding:6px 18px;border:2px solid #2a2118;background:var(--surface);color:var(--ink);border-radius:4px;cursor:pointer}
 .foot button[disabled]{opacity:.5}
 .testbar{background:#b7791f;color:#fff;text-align:center;font-weight:700;padding:4px;border-radius:4px}
+.quick .q{display:grid;grid-template-columns:5.2em 1fr;gap:4px 12px;padding:8px 0;border-top:1px dashed var(--line);align-items:baseline}
+.quick .q:first-of-type{border-top:0}
+.quick .k{font-family:var(--f-pixel);font-size:17px;color:var(--basil);overflow-wrap:anywhere}
+.quick .k.in{color:var(--amber)}
+.quick .v{font-size:17px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-line}
+.quick .src{font-size:12px;color:var(--muted);margin-left:6px;white-space:nowrap}
 [hidden]{display:none!important}
 @media(min-width:700px){.item .t{font-size:22px}.days{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 </style>
@@ -76,6 +82,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body)}
       <section class="card tmr" id="tmrCard" hidden><h2 id="tmrTitle">明天</h2><div id="tomorrow"></div></section>
     </div>
     <section class="card"><h2>本週期限</h2><div class="dl" id="week"></div></section>
+    <section class="card quick" id="quickCard" hidden><h2>櫃檯快查</h2><div id="quick"></div></section>
     <section class="card" id="linkCard" hidden><h2>連結</h2><div class="links" id="links"></div></section>
   </div>
   <div class="foot"><span id="foot"></span><button id="reload" type="button">重新整理</button></div>
@@ -171,6 +178,20 @@ function render(m) {
     L.appendChild(a);
   });
   document.getElementById('linkCard').hidden = !L.firstChild;
+
+  // 櫃檯快查：內容由 Google 試算表「櫃檯快查」分頁給；舊版伺服器沒有這一項時整區不顯示
+  var Q = document.getElementById('quick'); clear(Q);
+  var quick = Array.isArray(m.quick) ? m.quick : [];
+  quick.forEach(function (x) {
+    if (!x || typeof x.key !== 'string' || typeof x.text !== 'string' || !x.key || !x.text) return;
+    var row = el('div', 'q');
+    row.appendChild(el('div', 'k' + (x.key.indexOf('只對內') >= 0 ? ' in' : ''), x.key));
+    var v = el('div', 'v', x.text);
+    if (typeof x.src === 'string' && x.src) v.appendChild(el('span', 'src', '手冊第 ' + x.src + ' 條'));
+    row.appendChild(v);
+    Q.appendChild(row);
+  });
+  document.getElementById('quickCard').hidden = !Q.firstChild;
 }
 
 // 台北今天的「11/23（一）」，只在連不上 Google 時用
