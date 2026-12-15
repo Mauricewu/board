@@ -91,7 +91,8 @@ var MODEL = null;
 // 和 Google 那邊一樣的網址規則，網頁再擋一次
 var LINK_RULES = {
   '公告資料夾': /^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]+\/?(\?[A-Za-z0-9=&_.-]*)?$/,
-  '員工手冊': /^https:\/\/(docs\.google\.com\/document\/d\/[A-Za-z0-9_-]+|drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+)(\/(edit|view|preview))?\/?(\?[A-Za-z0-9=&_.-]*)?$/
+  '員工手冊': /^https:\/\/(docs\.google\.com\/document\/d\/[A-Za-z0-9_-]+|drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+)(\/(edit|view|preview))?\/?(\?[A-Za-z0-9=&_.-]*)?$/,
+  '台灣Pay收款': /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+$/
 };
 var WEEK_LABEL = {past: '已過', today: '今天'};
 
