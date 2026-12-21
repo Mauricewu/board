@@ -483,7 +483,7 @@ function formHtml(m){
     if(gateOn(m)){var fk=f.kinds[i]||'',lk=!!(f.locked&&f.locked[i]);
       h+='<div class="kbtn">'+[['','一般'],['交付','交付'],['確認','老闆確認']].map(function(o,j){return '<button data-act="form-kind" data-i="'+i+'" data-kind="'+o[0]+'" class="'+(fk===o[0]?'on ':'')+'k'+j+'"'+(lk?' disabled':'')+'>'+o[1]+'</button>';}).join('')+'</div>';}
   }
-  if(gateOn(m))h+='<div class="khelp"><b>關卡怎麼選</b>：一般＝做了就好；交付＝要交出內容你才知道（數量、時程、開封數）；老闆確認＝要你點頭才算（「你說可以」「跟你確認日期」），成員交了要等你按「確認通過」才打勾'+(f.mode==='edit'?'；已打勾的關卡不能改類型':'')+'</div>';
+  if(gateOn(m))h+='<div class="khelp"><b>關卡怎麼選</b>：一般＝做了就好；交付＝要交出內容你才知道（數量、時程、開封數）；交付關卡要填在別的表時，關卡文字寫檔名、第幾項、連結，其餘交付寫成「答案回在這裡」；老闆確認＝要你點頭才算（「你說可以」「跟你確認日期」），成員交了要等你按「確認通過」才打勾'+(f.mode==='edit'?'；已打勾的關卡不能改類型':'')+'</div>';
   h+='</div><div class="row"><button class="ghost sm" data-act="form-addms"'+(f.msCount>=MAX_MS?' disabled':'')+'>＋再加一格</button>'+
      '<button data-act="form-submit">送出</button><button class="ghost" data-act="form-cancel">取消</button></div></div>';
   return h;
@@ -673,7 +673,7 @@ function qCard(t,m){
 function giveHtml(t,x){   // 成員交出內容的框（R1：上方寫「要交：關卡名」）
   var k='give:'+t.id+':'+x.order,err=ui.giveErr[t.id];
   return '<div class="give"><label class="lb" for="gv-'+esc(t.id)+'">要交：'+esc(x.text)+'</label>'+
-    '<textarea id="gv-'+esc(t.id)+'" data-k="'+esc(k)+'" maxlength="500"'+(err?' class="bad"':'')+' placeholder="'+(kindOf(x)==='確認'?'例如：建議 12/17，避開盤點':'例如：開封 342、點擊 57')+'"></textarea>'+
+    '<textarea id="gv-'+esc(t.id)+'" data-k="'+esc(k)+'" maxlength="500"'+(err?' class="bad"':'')+' placeholder="'+(kindOf(x)==='確認'?'例如：建議 12/17，避開盤點':'答案寫在這裡；填在別的表就貼連結（例如：開封 342、點擊 57）')+'"></textarea>'+
     (err?'<div class="gerr">請寫出要交的內容（數字、文字或連結都可以）</div>':'')+
     '<small>'+(kindOf(x)==='確認'?'送出後會存成一則回覆，Maurice 會收到信；要等他確認這一關才算做完':'送出後會存成一則回覆，Maurice 會收到信')+'</small>'+
     '<div class="gb"><button class="go" data-act="give-go" data-id="'+esc(t.id)+'" data-order="'+x.order+'">送出</button><button class="ghost" data-act="give-cancel" data-id="'+esc(t.id)+'">先不送</button></div></div>';
