@@ -389,7 +389,7 @@ function openOrder(list,m){   // 和伺服器同一條排序，但今天完成�
     var ga=(a.status==='完成'&&!doneToday(a,m))?1:0,gb=(b.status==='完成'&&!doneToday(b,m))?1:0;if(ga!==gb)return ga-gb;
     var od=function(x){return !!x.overdue||(doneToday(x,m)&&!!x.due&&m.data.today>x.due);};   // 今天才完成的逾期交辦照舊排在逾期那一組，不跳位
     if(od(a)!==od(b))return od(a)?-1:1;
-    var da=a.due||'9999-99-99',db=b.due||'9999-99-99';if(da!==db)return da<db?-1:1;
+    var da=dueNow(a)||'9999-99-99',db=dueNow(b)||'9999-99-99';if(da!==db)return da<db?-1:1;
     return (a.line||0)-(b.line||0);});}
 function taipeiToday(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}catch(e){return '';}}
 function taskHtml(t,m){
@@ -511,7 +511,7 @@ function progHtml(m){
   ps.forEach(function(p){
     var ts=d.tasks.filter(function(t){return !t.archived&&t.status!=='完成'&&t.owners.indexOf(p.name)>=0;});
     var tot=0,dn=0,od=0,near='';
-    ts.forEach(function(t){tot+=t.ms.length;dn+=t.ms.filter(function(x){return x.done;}).length;if(t.overdue)od++;else if(t.due&&(!near||t.due<near))near=t.due;});
+    ts.forEach(function(t){tot+=t.ms.length;dn+=t.ms.filter(function(x){return x.done;}).length;var dn2=dueNow(t);if(t.overdue)od++;else if(dn2&&(!near||dn2<near))near=dn2;});
     h+='<div class="prow"><span class="own '+OWN_CLS[p.role]+'">'+esc(p.name)+'</span>';
     if(!ts.length){h+='<span class="muted">沒有未完成的交辦</span></div>';return;}
     h+='<span class="pn">'+ts.length+' 件未完成</span><span class="muted">關卡 '+dn+'／'+tot+'</span>';
@@ -589,16 +589,24 @@ function meetingHtml(m,noHead){
 
 
 /* ---------- 成員畫面簡化（2026-11-25，照 11/17 預覽）：一行一件、一顆大按鈕、細節才展開 ---------- */
+/* 這張卡「現在該看的日期」（Maurice 2026-12-28）：下一步那一關名稱開頭的「M/D 前」；沒寫、或比整張卡的期限晚，就用整張卡的期限。關卡日期由 Apps Script 算好放在 ms.date，和伺服器 dueNow_ 同一條規則；舊伺服器沒有 date 就照舊看整張卡的期限 */
+function dueNow(t){
+  var back=null,next=null;
+  (t.ms||[]).forEach(function(x){if(x.done||isWaiting(x))return;if(!back&&isBack(x))back=x;if(!next)next=x;});
+  var g=back||next,d=(g&&g.date)||'',due=t.due||'';
+  if(t.status==='完成'||!d)return due;
+  return due&&due<d?due:d;
+}
 function dueTag(t,m){   // 卡片右上角的期限標籤
   if(t.archived||t.status==='完成')return '';
-  var n=t.due?daysBetween(m.data.today,t.due):null;
+  var dn=dueNow(t),n=dn?daysBetween(m.data.today,dn):null;
   if(t.overdue)return '<span class="pill red">逾期'+(n!==null&&n<0?' '+(-n)+' 天':'')+'</span>';
   if(n===null)return '';
   return '<span class="pill yel">'+(n<0?'已過期':n===0?'今天到期':'還 '+n+' 天')+'</span>';
 }
 function helloHtml(m,todo){   // 最上面：你有幾件要做＋最近期限倒數
   var d=m.data,od=0,near='';
-  todo.forEach(function(t){if(t.overdue)od++;else if(/^\d{4}-\d{2}-\d{2}$/.test(t.due||'')&&(!near||t.due<near))near=t.due;});
+  todo.forEach(function(t){var dn=dueNow(t);if(t.overdue)od++;else if(/^\d{4}-\d{2}-\d{2}$/.test(dn)&&(!near||dn<near))near=dn;});
   var h='<div class="hello"><span class="n">'+(todo.length?'你有 '+todo.length+' 件要做':'你目前沒有要做的交辦')+'</span>';
   var s=[];
   if(od)s.push('<b>其中 '+od+' 件已逾期</b>');
@@ -869,7 +877,7 @@ function quick(fn,payload,apply,dk){   // dk：這個動作用到的打字欄；
   var was=t.status;apply(t);fixUnreplied(t);
   if(was!=='完成'&&t.status==='完成'){t.updated=MODEL.data.today+' '+nowStr().slice(11)+':00';if(Object.prototype.hasOwnProperty.call(t,'doneDate'))t.doneDate=MODEL.data.today;}
   if(was==='完成'&&t.status!=='完成'&&Object.prototype.hasOwnProperty.call(t,'doneDate'))t.doneDate='';   // 和伺服器同一條：離開完成就清掉完成日
-  t.overdue=!!(t.due&&MODEL.data&&MODEL.data.today>t.due&&t.status!=='完成');   // 和伺服器同一條規則，存檔中那幾秒也不會算錯逾期
+  var dn=dueNow(t);t.overdue=!!(dn&&MODEL.data&&MODEL.data.today>dn&&t.status!=='完成');   // 和伺服器同一條規則，存檔中那幾秒也不會算錯逾期
   Q.push({fn:fn,p:payload,dk:dk,dv:dk?(payload.text||''):''});
   render(MODEL,true);showSaving();
   if(Q.length===1)runQ();
