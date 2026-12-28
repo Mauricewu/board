@@ -103,6 +103,7 @@ details.done>summary{cursor:pointer;color:var(--muted);margin:6px 2px}
 details.mt>summary{cursor:pointer;color:var(--gold);margin-top:10px}
 .mtext{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.7;margin-top:8px;border-top:1px solid var(--line);padding-top:8px;max-height:65vh;overflow:auto}
 .lnk{color:var(--gold)}
+.fixl{align-self:flex-start;font-size:15px;padding:10px 2px;margin:-8px 0}
 .ack{display:flex;align-items:center;gap:10px;margin-top:10px;background:#3b3216;border-radius:8px;padding:8px 10px;color:#ffe9a8;font-size:13px}
 .ack button{font-size:16px;padding:8px 18px;flex:none}
 .hint{font-size:13px;color:var(--muted);margin:-4px 2px 0}
@@ -544,10 +545,16 @@ function evHtml(m,o){
 
 /* 最下面的資料夾連結（Maurice 2026-11-23）：網址存在試算表「設定」，由 Apps Script 只回給有專屬連結的人，網頁裡不寫網址 */
 var FOLDER_NOTE={'會議議程資料夾':'下次會議的議程；要編輯請用 Safari 或雲端硬碟 App 打開','操作手冊資料夾':'主管任務手冊、LINE 官方帳號說明','OA Plus 操作手冊':'LINE 官方帳號 OA Plus 後台怎麼用'};
-// 每個連結收哪種網址（2026-11-29 加 OA Plus 操作手冊：Claude 網頁）；和 Apps Script 同一條規則
-function folderUrlOk(f){return f.name==='OA Plus 操作手冊'?/^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+$/.test(f.url):/^https:\/\/drive\.google\.com\/\S+$/.test(f.url);}
+// 每個連結收哪種網址（2026-11-29 加 OA Plus 操作手冊：Claude 網頁；2026-12-28 加 設備壞了找誰：Google 文件）；和 Apps Script 同一條規則
+function folderUrlOk(f){return f.name===FIX_NAME?/^https:\/\/docs\.google\.com\/document\/d\/[A-Za-z0-9_-]+(\/\S*)?$/.test(f.url):f.name==='OA Plus 操作手冊'?/^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+$/.test(f.url):/^https:\/\/drive\.google\.com\/\S+$/.test(f.url);}
+/* 最上面那一行「設備壞了找誰」（Maurice 2026-12-28 選放最上面）：網址一樣放在試算表「設定」；只放這裡，下面的資料夾區不重複 */
+var FIX_NAME='設備壞了找誰';
+function fixHtml(m){
+  var f=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(x){return x&&x.name===FIX_NAME&&typeof x.url==='string'&&folderUrlOk(x);})[0];
+  return f?'<a class="lnk fixl" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+FIX_NAME+'</a>':'';
+}
 function foldersHtml(m){
-  var fs=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(f){return f&&typeof f.url==='string'&&folderUrlOk(f);});
+  var fs=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(f){return f&&f.name!==FIX_NAME&&typeof f.url==='string'&&folderUrlOk(f);});
   if(!fs.length)return '';
   return '<div class="sechead"><h2>資料夾</h2></div><div class="card">'+fs.map(function(f){
     return '<div class="frow"><a class="lnk" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+esc(f.name)+'</a><span class="muted">'+esc(FOLDER_NOTE[f.name]||'')+'</span></div>';}).join('')+'</div>';
@@ -734,6 +741,7 @@ function render(m,nocollect){
 
   if(m.state==='ok'){
     var boss=isBoss(m),d=m.data;
+    h+=fixHtml(m);
     if(boss)h+=office(m);
     if(boss&&(m.warnings||[]).length){
       h+='<div class="box warn"><h3>「人員」分頁有問題（只有老闆看得到）</h3><ul>'+
