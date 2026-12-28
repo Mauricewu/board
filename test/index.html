@@ -103,7 +103,13 @@ details.done>summary{cursor:pointer;color:var(--muted);margin:6px 2px}
 details.mt>summary{cursor:pointer;color:var(--gold);margin-top:10px}
 .mtext{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.7;margin-top:8px;border-top:1px solid var(--line);padding-top:8px;max-height:65vh;overflow:auto}
 .lnk{color:var(--gold)}
-.fixl{align-self:flex-start;font-size:15px;padding:10px 2px;margin:-8px 0}
+.fixbox{margin:-8px 0;min-width:0}.fixbox>summary{list-style:none;cursor:pointer;display:inline-block;font-size:15px;color:var(--gold);text-decoration:underline;padding:10px 2px}
+.fixbox>summary::-webkit-details-marker{display:none}.fixbox>summary::after{content:" ▾";display:inline-block;margin-left:4px;font-size:13px}.fixbox[open]>summary::after{content:" ▴"}
+.fxb{display:flex;flex-direction:column;gap:12px;padding:4px 0 12px}.fxb p,.fxb h3{margin:0;overflow-wrap:anywhere}.fxb .fbody{gap:12px}
+.fxs{font-size:16px}.fxi{display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.fxi h3{font-size:18px;line-height:1.4}.fxi p{font-size:16px}.fxb .fx1{color:#ff9d8a;font-weight:700}.fxb .fxm{color:#b8bfd0;font-size:15px}.fxb .fxn{font-size:18px;font-weight:700}
+.fxt{display:block;text-align:center;font-size:22px;font-weight:700;line-height:1.3;padding:12px 8px;border-radius:12px;background:#1f4c51;border:1px solid #489299;color:#fff;text-decoration:none;overflow-wrap:anywhere}.fxt::before{content:"撥打 ";font-size:.8em}
+#app.stale .fixbox{pointer-events:auto}
 .ack{display:flex;align-items:center;gap:10px;margin-top:10px;background:#3b3216;border-radius:8px;padding:8px 10px;color:#ffe9a8;font-size:13px}
 .ack button{font-size:16px;padding:8px 18px;flex:none}
 .hint{font-size:13px;color:var(--muted);margin:-4px 2px 0}
@@ -148,7 +154,7 @@ details.others>summary{cursor:pointer;color:var(--gold);margin:6px 2px;font-size
 .stuckf .cancel{min-height:44px;margin-top:6px;font:15px var(--f-body)}
 .stucknote{font-size:13px;color:var(--red)}
 details.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:15px;color:var(--ink)}
-details.fold>summary span:first-child{flex:none}
+details.fold>summary span:first-child{flex:none;max-width:70%;overflow-wrap:anywhere}
 details.fold>summary::after{content:"▾";flex:none;color:var(--gold);font-size:14px}
 details.fold[open]>summary::after{content:"▴"}
 .qc textarea,.qc input,details.fold input,details.fold select,details.fold textarea{font-size:16px}
@@ -545,16 +551,32 @@ function evHtml(m,o){
 
 /* 最下面的資料夾連結（Maurice 2026-11-23）：網址存在試算表「設定」，由 Apps Script 只回給有專屬連結的人，網頁裡不寫網址 */
 var FOLDER_NOTE={'會議議程資料夾':'下次會議的議程；要編輯請用 Safari 或雲端硬碟 App 打開','操作手冊資料夾':'主管任務手冊、LINE 官方帳號說明','OA Plus 操作手冊':'LINE 官方帳號 OA Plus 後台怎麼用'};
-// 每個連結收哪種網址（2026-11-29 加 OA Plus 操作手冊：Claude 網頁；2026-12-28 加 設備壞了找誰：Google 文件）；和 Apps Script 同一條規則
-function folderUrlOk(f){return f.name===FIX_NAME?/^https:\/\/docs\.google\.com\/document\/d\/[A-Za-z0-9_-]+(\/\S*)?$/.test(f.url):f.name==='OA Plus 操作手冊'?/^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+$/.test(f.url):/^https:\/\/drive\.google\.com\/\S+$/.test(f.url);}
-/* 最上面那一行「設備壞了找誰」（Maurice 2026-12-28 選放最上面）：網址一樣放在試算表「設定」；只放這裡，下面的資料夾區不重複 */
-var FIX_NAME='設備壞了找誰';
-function fixHtml(m){
-  var f=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(x){return x&&x.name===FIX_NAME&&typeof x.url==='string'&&folderUrlOk(x);})[0];
-  return f?'<a class="lnk fixl" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+FIX_NAME+'</a>':'';
+// 每個連結收哪種網址（2026-11-29 加 OA Plus 操作手冊：Claude 網頁）；和 Apps Script 同一條規則
+function folderUrlOk(f){return f.name==='OA Plus 操作手冊'?/^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+$/.test(f.url):/^https:\/\/drive\.google\.com\/\S+$/.test(f.url);}
+/* 最上面那一行「設備壞了找誰」（Maurice 2026-12-28）：按了就在這裡展開，一項一張，電話按了直接撥。內容由 Apps Script 從試算表讀來，網頁裡不寫廠商和電話 */
+function fixItem(x,no){
+  var t=String(x.tel||''),d=t.replace(/-/g,''),call=/^\d{3,10}$/.test(d);
+  return '<div class="fxi"><h3>'+(no?no+'. ':'')+esc(x.title)+'</h3>'+(x.first?'<p class="fx1">'+esc(x.first)+'</p>':'')+'<p>'+esc(x.who)+'</p>'+
+    (call?'<a class="fxt" href="tel:'+d+'">'+esc(t)+'</a>':t?'<p class="fxn">'+esc(t)+'</p>':'<p class="fxn">電話沒帶到，請在主管群組問老闆</p>')+(x.note?'<p class="fxm">'+esc(x.note)+'</p>':'')+'</div>';
 }
+function fixHtml(m){
+  var x=m.data.fix,h='';if(!x)return '';
+  if(x.err||!Array.isArray(x.groups))h='<p class="fx1">現在讀不到，請按最下面的「重新整理」再試一次。</p>';
+  else{
+    h=(x.intro||[]).map(function(s){return '<p class="fxs'+(s.red?' fx1':'')+'">'+esc(s.text)+'</p>';}).join('');
+    x.groups.forEach(function(g,i){
+      var list=g.items.map(function(y,k){return fixItem(y,i?0:k+1);}).join('');
+      h+=i?'<details class="fold"'+(ui.openFix2?' open':'')+' ontoggle="ui.openFix2=this.open"><summary><span>'+esc(g.name)+'</span><span>'+g.items.length+' 樣</span></summary><div class="fbody">'+list+'</div></details>':list;
+    });
+    if(x.foot)h+='<p class="fxm">'+esc(x.foot)+'</p>';
+  }
+  return '<details class="fixbox"'+(ui.openFix?' open':'')+' ontoggle="ui.openFix=this.open"><summary>設備壞了找誰</summary><div class="fxb">'+h+
+    '<button type="button" class="ghost" onclick="var b=this.closest(\'.fixbox\');b.open=false;b.scrollIntoView();">收起來</button></div></details>';
+}
+// 這次讀不到、手機裡有上次的，就用上次的
+function keepFix(m){var f=m.data&&m.data.fix;if(!f||!f.err)return;var c=cacheLoad();if(c&&c.data&&c.data.fix&&!c.data.fix.err)m.data.fix=c.data.fix;}
 function foldersHtml(m){
-  var fs=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(f){return f&&f.name!==FIX_NAME&&typeof f.url==='string'&&folderUrlOk(f);});
+  var fs=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(f){return f&&typeof f.url==='string'&&folderUrlOk(f);});
   if(!fs.length)return '';
   return '<div class="sechead"><h2>資料夾</h2></div><div class="card">'+fs.map(function(f){
     return '<div class="frow"><a class="lnk" href="'+esc(f.url)+'" target="_blank" rel="noopener noreferrer">'+esc(f.name)+'</a><span class="muted">'+esc(FOLDER_NOTE[f.name]||'')+'</span></div>';}).join('')+'</div>';
@@ -808,6 +830,10 @@ function render(m,nocollect){
 
   if(m.state==='ok'&&isBoss(m)&&m.data&&typeof m.data.notifyFilled==='boolean')h+='<p class="muted" style="margin:8px 0 0;font-size:13px">'+(m.data.notifyFilled?'通知信箱：已填寫（成員打字回覆或改成卡住時，會寄信給你）':'通知信箱：未填寫或格式不對，成員回覆時不會寄信給你。請看試算表「設定」的「通知信箱」那一列。')+'</p>';   // 只有老闆看得到；不顯示信箱本身
   if(m.state!=='invalid'&&m.state!=='loading')h+='<div class="foot"><span>'+(m.readAt?'讀取時間 '+esc(m.readAt):'')+'</span><button id="reload" data-act="reload">重新整理</button></div>';
+  if(m.state!=='ok'&&m.state!=='invalid'&&m.state!=='loading'){   // 平台別處壞掉或連不上時，設備壞了找誰照樣看得到
+    var fc=cacheLoad(),fx=m.fix&&!m.fix.err?m.fix:fc&&fc.data&&fc.data.fix;
+    if(fx)h+=fixHtml({data:{fix:fx}});
+  }
   $('app').innerHTML=h;
   $('app').classList[ui.stale?'add':'remove']('stale');
   startOffice();
@@ -844,7 +870,7 @@ function apiPost(fn,p){
 }
 
 var CACHE_KEY='board_cache_v1_'+(TEST_MODE?'test':'main');
-function cacheSave(m){try{if(m&&m.state==='ok'){var c=JSON.parse(JSON.stringify(m));if(c.data){c.data.folders=[];delete c.data.inventory;}localStorage.setItem(CACHE_KEY,JSON.stringify({k:KEY.slice(-8),m:c}));}}catch(e){}}   // 資料夾網址不存進手機
+function cacheSave(m){try{if(m&&m.state==='ok'){keepFix(m);var c=JSON.parse(JSON.stringify(m));if(c.data){c.data.folders=[];delete c.data.inventory;}localStorage.setItem(CACHE_KEY,JSON.stringify({k:KEY.slice(-8),m:c}));}}catch(e){}}   // 資料夾網址不存進手機
 function cacheLoad(){try{var c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(c&&c.k===KEY.slice(-8)&&c.m&&c.m.state==='ok')return c.m;}catch(e){}return null;}
 function cacheClear(){try{localStorage.removeItem(CACHE_KEY);}catch(e){}}
 
