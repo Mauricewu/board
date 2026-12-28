@@ -176,7 +176,7 @@ small.wtx{color:var(--gold);font-size:12px}small.bk{color:var(--red);font-size:1
 .give .lb{font-size:15px;font-weight:700;color:var(--gold);overflow-wrap:anywhere}
 .give textarea{min-height:84px;resize:vertical;font-size:16px}.give textarea.bad{border-color:var(--red)}
 .give .gerr{font-size:14px;color:var(--red)}.give small{font-size:13px;color:#b8bfd0}
-.give .gb{display:flex;gap:8px}.give .go{flex:1;min-height:48px;font-size:16px;border-radius:10px;background:var(--green);color:#0d1018}.give .ghost{min-height:48px;border-radius:10px;font:15px var(--f-body)}
+.give .none{width:100%;min-height:48px}.give .gb{display:flex;gap:8px}.give .go{flex:1;min-height:48px;font-size:16px;border-radius:10px;background:var(--green);color:#0d1018}.give .ghost{min-height:48px;border-radius:10px;font:15px var(--f-body)}
 .qb .main.again{background:var(--gold)}
 .waitbar{display:block;width:100%;text-align:left;background:#3b3216;color:var(--gold);border-radius:10px;padding:12px 14px;font-size:16px;margin-top:12px}
 .bossgate{margin:4px 0 8px 34px;display:flex;flex-direction:column;gap:8px}
@@ -711,9 +711,10 @@ function giveHtml(t,x){   // 成員交出內容的框（R1：上方寫「要交�
   var k='give:'+t.id+':'+x.order,err=ui.giveErr[t.id];
   return '<div class="give"><label class="lb" for="gv-'+esc(t.id)+'">要交：'+esc(x.text)+'</label>'+
     '<textarea id="gv-'+esc(t.id)+'" data-k="'+esc(k)+'" maxlength="500"'+(err?' class="bad"':'')+' placeholder="'+(kindOf(x)==='確認'?'例如：建議 12/17，避開盤點':'答案寫在這裡；填在別的表就貼連結（例如：開封 342、點擊 57）')+'"></textarea>'+
-    (err?'<div class="gerr">請寫出要交的內容（數字、文字或連結都可以）</div>':'')+
+    (err?'<div class="gerr" role="alert">這裡還沒寫字。上面有要你寫的就補上；沒有的話，按下面「沒有要補充，直接送出」。</div>':'')+
     '<small>'+(kindOf(x)==='確認'?'送出後會存成一則回覆，Maurice 會收到信；要等他確認這一關才算做完':'送出後會存成一則回覆，Maurice 會收到信')+'</small>'+
-    '<div class="gb"><button class="go" data-act="give-go" data-id="'+esc(t.id)+'" data-order="'+x.order+'">送出</button><button class="ghost" data-act="give-cancel" data-id="'+esc(t.id)+'">先不送</button></div></div>';
+    '<div class="gb"><button class="go" data-act="give-go" data-id="'+esc(t.id)+'" data-order="'+x.order+'">送出</button><button class="ghost" data-act="give-cancel" data-id="'+esc(t.id)+'">先不送</button></div>'+
+    (err?'<button class="ghost none" data-act="give-go" data-none="1" data-id="'+esc(t.id)+'" data-order="'+x.order+'">沒有要補充，直接送出</button>':'')+'</div>';
 }
 function qDetail(t,m){
   var ro=t.archived||(t.status==='完成'&&!doneToday(t,m)),mine=isMine(t,m);   // 已完成的舊交辦只能看、能回覆，不能勾
@@ -1045,7 +1046,8 @@ $('app').addEventListener('click',function(e){
   }else if(act==='give-go'){
     collect();
     var gOrd=parseInt(el.getAttribute('data-order'),10),gKey='give:'+id+':'+gOrd,gText=(drafts[gKey]||'').replace(/\r/g,'').trim();
-    if(!giveOk(gText)){ui.giveErr[id]=true;render(MODEL,true);try{var ge=document.querySelector('[data-card="'+id+'"] .give textarea');if(ge)ge.focus({preventScroll:true});}catch(e){}return;}   // R5：只有空白或標點，擋下、字留著
+    if(el.getAttribute('data-none')&&!giveOk(gText)){if(Date.now()-ui.giveErr[id]<700)return;gText='沒有要補充';}   // Maurice 2026-12-29：沒打字也能送出、結案；存成「沒有要補充」，後端不用改。剛跳出來 0.7 秒內不收，免得連點兩下就送出去
+    if(!giveOk(gText)){ui.giveErr[id]=Date.now();render(MODEL,true);try{var ge=document.querySelector('[data-card="'+id+'"] .give textarea');if(ge)ge.focus({preventScroll:true});}catch(e){}return;}   // R5：只有空白或標點，擋下、字留著
     if(ui.busy||ui.stale)return;
     var gt0=findTask(MODEL,id),gx0=null;if(gt0)gt0.ms.forEach(function(x){if(x.order===gOrd)gx0=x;});
     if(!gx0||gx0.done||isWaiting(gx0)||!kindOf(gx0))return;   // 畫面舊了：不重送
@@ -1101,7 +1103,7 @@ $('app').addEventListener('click',function(e){
   }else if(act==='reply'){
     collect();
     var text=(drafts['reply:'+id]||'').trim();
-    if(!text){toast('回覆是空的',true);return;}
+    if(!text){toast(isBoss(MODEL)?'回覆是空的':'沒有要回覆就不用按送出。做完了，請按這張卡上面的大按鈕',true);return;}
     quick('addReply',{id:id,text:text},function(t){delete drafts['reply:'+id];t.replies.push({who:MODEL.me.name,time:nowStr(),text:text});},'reply:'+id);
   }else if(act==='archive'){
     var toArch=el.getAttribute('data-to')==='1';
