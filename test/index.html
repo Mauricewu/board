@@ -179,6 +179,11 @@ small.wtx{color:var(--teal)}small.bk{color:var(--red)}
 .whobar button[aria-pressed=true]{background:var(--teal);color:#fff}.whobar button[aria-pressed=true] small{color:#fff}
 .whobar~.qc,.whobar~.form,.whobar~* .qc{scroll-margin-top:88px}
 @media(min-width:800px){.wrap>.whobar{margin-inline:0;padding-inline:0}}
+.rep{padding:12px;display:flex;flex-direction:column;gap:12px}.rep>p{margin:0}.rep>.rin{margin-top:0}
+.msg{background:var(--card);border-radius:10px;padding:12px;overflow-wrap:anywhere}.msg>b{margin-bottom:4px}
+.pt{display:flex;flex-direction:column;gap:12px;line-height:1.7;text-align:left}.pt>*{min-width:0;overflow-wrap:anywhere;text-wrap:wrap}
+.pt .url{display:block;min-height:44px;line-height:44px;margin:-8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.askbox .pt{margin-top:4px}
 </style>
 </head>
 <body>
@@ -200,6 +205,23 @@ var drafts = {};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function escBr(s){return esc(s).replace(/\n/g,'<br>');}
+// 留言分段：每個換行一段，網址自己一行、可以點（只認 http、https，其他字照樣跳脫）
+function paras(s){
+  var out='';
+  String(s==null?'':s).split(/\r?\n/).forEach(function(line){
+    var re=/https?:\/\/[A-Za-z0-9\-._~:\/?#\[\]@!$&'()*+,;=%]+/g,i=0,m,add=function(x){x=x.trim();if(x)out+='<div>'+esc(x)+'</div>';};
+    while((m=re.exec(line))){
+      var u=m[0].replace(/[.,;:!?)\]']+$/,''),pre=line.slice(i,m.index);
+      i=m.index+u.length;re.lastIndex=i;
+      if(/[（(「]\s*$/.test(pre)&&/^\s*[）)」]/.test(line.slice(i))){pre=pre.replace(/[（(「]\s*$/,'');i+=/^\s*[）)」]/.exec(line.slice(i))[0].length;}   // 包著網址的括號拿掉，不留空括號
+      var tail=/^[\s。，、；：,.;:!?]+/.exec(line.slice(i));if(tail)i+=tail[0].length;   // 網址後面的標點不另起一行
+      re.lastIndex=i;add(pre);
+      out+='<a class="lnk url" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(u.replace(/^https?:\/\/(www\.)?/,''))+'</a>';
+    }
+    add(line.slice(i));
+  });
+  return '<div class="pt">'+out+'</div>';
+}
 function fmtD(s){var m=/^\d{4}-(\d{2})-(\d{2})$/.exec(s||'');return m?(+m[1])+'/'+(+m[2]):esc(s||'');}
 function fmtT(s){var m=/^\d{4}-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(s||'');return m?(+m[1])+'/'+(+m[2])+' '+m[3]+':'+m[4]:esc(s||'');}
 function $(id){return document.getElementById(id);}
@@ -394,7 +416,7 @@ function gateHtml(t,x,boss){   // 等你確認：確認通過／用提問退回�
     if(!ro&&boss&&(wt||dlv)){   // 等你確認：確認通過／用提問退回；已交付：可以用提問退回
       var said=lastGive(t,x),rk=t.id+':'+x.order;
       h+='<div class="bossgate">';
-      if(said)h+='<div class="said"><span>'+(wt?'【交給老闆確認】':'【交付】')+'第 '+x.order+' 關：</span>'+escBr(said)+'</div>';
+      if(said)h+='<div class="said"><span>'+(wt?'【交給老闆確認】':'【交付】')+'第 '+x.order+' 關：</span>'+paras(said)+'</div>';
       if(ui.ret===rk){
         h+='<div class="retf"><label class="lb" for="rt-'+esc(rk)+'">用提問退回第 '+x.order+' 關</label><textarea id="rt-'+esc(rk)+'" data-k="ret:'+esc(rk)+'" maxlength="500" placeholder="例如：這個數量是照平日還是假日的桌數算的？"></textarea>'+
            '<small class="muted">送出後第 '+x.order+' 關'+(wt?'回到沒交':'取消勾')+'；整筆原本是完成的會回到進行中；不寄信，成員下次打開會看到紅色「老闆退回」</small>'+
@@ -420,7 +442,7 @@ function taskHtml(t,m){
   if(t.status==='完成')h+='<span class="pill s3">'+(doneToday(t,m)?'今天完成':'完成')+'</span>';
   h+=dueTag(t,m)+'</div></div>';
   if(needAck(t,m))h+='<button data-act="ack" data-id="'+esc(t.id)+'">收到</button>';
-  if(t.status==='卡住'&&!ro){var lr=null,sr=null;t.replies.forEach(function(r){var x=String(r.text||'');if(x==='（狀態改為：卡住）')lr=sr;else if(x.indexOf('（狀態改為')!==0)sr=r;});lr=lr||sr;if(lr)h+='<div class="askbox"><b>'+esc(lr.who)+'：</b>'+escBr(lr.text)+'</div>';}
+  if(t.status==='卡住'&&!ro){var lr=null,sr=null;t.replies.forEach(function(r){var x=String(r.text||'');if(x==='（狀態改為：卡住）')lr=sr;else if(x.indexOf('（狀態改為')!==0)sr=r;});lr=lr||sr;if(lr)h+='<div class="askbox"><b>'+esc(lr.who)+'：</b>'+paras(lr.text)+'</div>';}
   if(!waits.length&&t.status!=='完成')h+='<div class="qn">'+(!total?'還沒有里程碑':all?'關卡都勾完了':'<span class="lb0">下一步：</span>'+kindTag(back||next)+esc((back||next).text))+'</div>';
   if(!ro)waits.forEach(function(x){h+='<div class="qn"><span class="lb0">等你確認：</span>'+esc(x.text)+'</div>'+gateHtml(t,x,boss);});
   if(total){h+='<div class="mini">';t.ms.forEach(function(x){h+='<i'+(x.done?' class="on"':(isWaiting(x)?' class="wt"':''))+'></i>';});h+='<span>'+done+'／'+total+'</span></div>';}
@@ -455,7 +477,7 @@ function taskHtml(t,m){
 
   h+='<div class="rep">';
   if(!t.replies.length)h+='<p class="muted">還沒有回覆</p>';
-  t.replies.forEach(function(r){h+='<p><b>'+esc(r.who)+' '+fmtT(r.time)+'</b>　'+escBr(r.text)+'</p>';});
+  t.replies.forEach(function(r){h+='<div class="msg"><b>'+esc(r.who)+' '+fmtT(r.time)+'</b>'+paras(r.text)+'</div>';});
   if(!ro)h+='<div class="rin"><textarea data-k="reply:'+esc(t.id)+'" maxlength="500" placeholder="寫回覆…"></textarea><button data-act="reply" data-id="'+esc(t.id)+'">送出</button></div>';
   h+='</div></div></div>';
   return h;
@@ -684,7 +706,7 @@ function qCard(t,m){
   if(dt)h+='<span class="pill s3">今天完成</span>';
   else if(t.status==='完成')h+='<span class="pill s3">完成</span>';
   h+=dueTag(t,m)+'</div></div>';
-  if(back&&!ro&&t.status!=='完成'){var ask=backAsk(t,back);if(ask)h+='<div class="askbox"><b>Maurice 問：</b><div>'+escBr(ask)+'</div></div>';}
+  if(back&&!ro&&t.status!=='完成'){var ask=backAsk(t,back);if(ask)h+='<div class="askbox"><b>Maurice 問：</b>'+paras(ask)+'</div>';}
   var qn;
   if(t.status==='完成')qn='<b>已完成</b>'+(total&&!all?'（還有關卡沒勾）':'');
   else if(!total)qn='還沒有關卡';
@@ -756,7 +778,7 @@ function qDetail(t,m){
   }
   h+='<div class="rep">';
   if(!t.replies.length)h+='<p class="muted">還沒有回覆</p>';
-  t.replies.forEach(function(r){h+='<p><b>'+esc(r.who)+' '+fmtT(r.time)+'</b>　'+escBr(r.text)+'</p>';});
+  t.replies.forEach(function(r){h+='<div class="msg"><b>'+esc(r.who)+' '+fmtT(r.time)+'</b>'+paras(r.text)+'</div>';});
   if(!t.archived)h+='<div class="rin"><textarea data-k="reply:'+esc(t.id)+'" maxlength="500" placeholder="寫回覆…"></textarea><button data-act="reply" data-id="'+esc(t.id)+'">送出</button></div>';
   h+='</div>';
   if(!ro&&mine&&t.status==='完成')h+='<button class="ghost unstuck" data-act="reopen" data-id="'+esc(t.id)+'">按錯了，還沒做完</button>';
