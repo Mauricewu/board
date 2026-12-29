@@ -83,8 +83,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);
 .q summary::-webkit-details-marker{display:none}
 .q summary::after{content:"";flex:none;width:10px;height:10px;margin:0 4px;border:solid var(--teal);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .q[open] summary::after{transform:rotate(-135deg)}
-.q .qh{padding:16px 16px 8px}
-.q summary .k,.q .qh .k{display:block;margin:0}
+.q summary .k{display:block;margin:0}
 .q .v{padding:0 16px 16px}
 @media(min-width:700px){.nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(min-width:992px){.top,.testbar{margin-inline:0}.top{border-radius:0 0 14px 14px}}
@@ -207,9 +206,8 @@ function render(m) {
   var quick = Array.isArray(m.quick) ? m.quick : [];
   quick.forEach(function (x) {
     if (!x || typeof x.key !== 'string' || typeof x.text !== 'string' || !x.key || !x.text) return;
-    var fixed = x.key.indexOf('過敏發作') >= 0; // 緊急的這格一直攤開，不用點
-    var row = el(fixed ? 'div' : 'details', 'q'), head = el(fixed ? 'div' : 'summary', fixed ? 'qh' : ''); if (!fixed) row.setAttribute('name', 'quick');
-    row.dataset.key = x.key; if (!fixed) row.open = x.key === openKey;
+    var row = el('details', 'q'), head = el('summary'); row.setAttribute('name', 'quick');
+    row.dataset.key = x.key; row.open = x.key === openKey;
     head.appendChild(el('span', 'k' + (x.key.indexOf('只對內') >= 0 ? ' in' : ''), x.key)); row.appendChild(head);
     var v = el('div', 'v');
     x.text.split('\n').forEach(function (line) { v.appendChild(el('p', null, line)); });
