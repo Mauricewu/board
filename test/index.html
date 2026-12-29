@@ -153,7 +153,7 @@ details.fold>summary span:first-child{flex:none;max-width:62%;overflow-wrap:anyw
 details.fold>summary span:nth-child(2){color:var(--muted);font-size:14px;font-weight:400;text-align:right;line-height:1.45;overflow-wrap:anywhere;white-space:pre-line;min-width:0;flex:1 1 0}
 details.fold>summary::after{margin-left:0}
 details.fold>.fbody{margin-top:12px;display:flex;flex-direction:column;gap:12px}
-#app.stale [data-act="det"],#app.stale details.fold>summary{pointer-events:auto}
+#app.stale [data-act="who"],#app.stale [data-act="det"],#app.stale details.fold>summary{pointer-events:auto}
 .kd{display:inline-block;font-size:14px;font-weight:600;padding:0 8px;border-radius:6px;background:var(--soft);color:var(--teal);margin-right:8px;vertical-align:1px}
 .askbox{background:var(--redb);border-radius:10px;padding:12px 16px;overflow-wrap:anywhere}.askbox b{color:var(--red)}
 .waittx{color:var(--muted)}
@@ -173,6 +173,12 @@ small.wtx{color:var(--teal)}small.bk{color:var(--red)}
 .kbtn{display:flex;gap:12px;margin:0 0 16px 32px}.kbtn button{flex:1 1 auto;font-size:14px;background:var(--soft);color:var(--ink);padding:4px 8px}
 .kbtn button.on{background:var(--teal);color:#fff}
 .khelp{font-size:15px;color:var(--ink);background:var(--soft);border-radius:10px;padding:12px 16px;margin-top:8px}
+.wrap>.whobar{margin:-12px -16px 0}.wrap>.whobar+.sechead{margin-top:8px}.whobar{position:sticky;top:0;z-index:6;padding:12px 16px;background:var(--bg);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.whobar button{padding:4px 0;min-height:52px;font-size:15px;line-height:1.35;background:var(--card);color:var(--ink);overflow-wrap:anywhere}
+.whobar small{display:block;font-size:14px;font-weight:400;color:var(--muted)}.whobar small.od{color:var(--red);font-weight:600}
+.whobar button[aria-pressed=true]{background:var(--teal);color:#fff}.whobar button[aria-pressed=true] small{color:#fff}
+.whobar~.qc,.whobar~.form,.whobar~* .qc{scroll-margin-top:88px}
+@media(min-width:800px){.wrap>.whobar{margin-inline:0;padding-inline:0}}
 </style>
 </head>
 <body>
@@ -189,7 +195,7 @@ var STATUSES = ['未開始', '進行中', '完成', '卡住'];
 var MAX_MS = 15;
 var CATS = ['包場', '活動', '保養', '公休', '其他'];
 var CAT_PILL = { '包場': 's3', '活動': 's3', '保養': '', '公休': '', '其他': '' };
-var ui = { det: {}, stuck: {}, openCal: false, openMt: false, logged: false, evForm: false, openMeet: false, armed: null, form: null, showArchived: false, openDone: false, busy: false, cheer: {}, pop: null, timer: null, give: {}, giveErr: {}, ret: null, grp: {}, feat: null, openLater: false };
+var ui = { det: {}, stuck: {}, openCal: false, openMt: false, logged: false, evForm: false, openMeet: false, armed: null, form: null, showArchived: false, openDone: false, busy: false, cheer: {}, pop: null, timer: null, give: {}, giveErr: {}, ret: null, grp: {}, feat: null, openLater: false, who: '' };
 var drafts = {};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -650,6 +656,14 @@ function topHtml(m){
   }
   return '<p class="num'+(n?'':' z')+'">'+big+'</p>'+(s.length?'<p class="s">'+s.join('')+'</p>':'');
 }
+// 老闆專用：最上面一排，按了只看那一位（Maurice 2026-12-29）
+function whoList(m){return (m.people||[]).filter(function(p){return OWN_CLS[p.role];});}
+function whoHtml(m){
+  var b=function(name,label){
+    var ts=m.data.tasks.filter(function(t){return !t.archived&&t.status!=='完成'&&(!name||t.owners.indexOf(name)>=0);}),od=ts.filter(function(t){return t.overdue;}).length;
+    return '<button data-act="who" data-who="'+esc(name)+'" aria-pressed="'+(ui.who===name?'true':'false')+'">'+esc(label)+'<small'+(od?' class="od"':'')+'>'+(od?'逾期 '+od:ts.length+' 件')+'</small></button>';};
+  return '<div class="whobar">'+b('','全部')+whoList(m).map(function(p){return b(p.name,p.role);}).join('')+'</div>';
+}
 function headHtml(t,n){return '<div class="sechead"><h2>'+t+(n?'<b>'+n+'</b>':'')+'</h2></div>';}
 function qCard(t,m){
   var ro=t.archived,mine=isMine(t,m),dt=doneToday(t,m),open=!!ui.det[t.id];
@@ -772,8 +786,11 @@ function render(m,nocollect){
 
   if(m.state==='ok'){
     var boss=isBoss(m),d=m.data;
-    h+=fixHtml(m);
-    if(boss)h+=office(m);
+    if(!boss||!whoList(m).some(function(p){return p.name===ui.who;}))ui.who='';
+    if(boss)h+=whoHtml(m);
+    var one=ui.who;   // 有選人：只留他的交辦，其他區塊收掉
+    if(!one)h+=fixHtml(m);
+    if(boss&&!one)h+=office(m);
     if(boss&&(m.warnings||[]).length){
       h+='<div class="box warn"><h3>「人員」分頁有問題（只有老闆看得到）</h3><ul>'+
         m.warnings.map(function(w){return '<li>第 '+w.line+' 列：'+esc(w.text)+'</li>';}).join('')+'</ul></div>';
@@ -786,7 +803,7 @@ function render(m,nocollect){
     if(m.logOk===false){
       h+='<div class="box warn"><h3>這次沒有記到「操作紀錄」</h3><p>網頁可以看，但試算表寫不進去。之後送出交辦或回覆也會失敗，請截圖傳給 Maurice。</p><div class="detail">'+esc(m.logError)+'</div></div>';
     }
-    var list=d.tasks.filter(function(t){return (boss&&ui.showArchived)||!t.archived;});
+    var list=d.tasks.filter(function(t){return ((boss&&ui.showArchived)||!t.archived)&&(!one||t.owners.indexOf(one)>=0);});
     var card=boss?taskHtml:qCard,sorted=openOrder(list,m),cards=function(a){return a.map(function(t){return card(t,m);}).join('');};
     var live=function(a){return a.filter(function(t){return t.status!=='完成';});},g={wait:[],now:[],later:[],done:[]},others=[];
     sorted.forEach(function(t){
@@ -799,8 +816,8 @@ function render(m,nocollect){
     if(boss){
       if(g.wait.length)h+=headHtml('等你確認',g.wait.length)+cards(g.wait);
       h+='<div class="sechead"><h2>交辦事項</h2><button data-act="new-form">＋ 新增交辦</button></div>';
-      h+=formHtml(m)+progHtml(m);
-      if(!list.length)h+='<div class="card"><p class="muted" style="margin:0">還沒有交辦。按右上角「新增交辦」建立第一筆。</p></div>';
+      h+=formHtml(m)+(one?'':progHtml(m));
+      if(!list.length)h+='<div class="card"><p class="muted" style="margin:0">'+(one?esc(one)+' 目前沒有交辦。':'還沒有交辦。按右上角「新增交辦」建立第一筆。')+'</p></div>';
       else if(!g.now.length)h+='<p class="hint">沒有逾期、卡住或今天到期的。</p>';
       h+=cards(g.now)+laterFold();
     }else{
@@ -820,11 +837,13 @@ function render(m,nocollect){
     if(g.done.length){var td=g.done.filter(function(t){return doneToday(t,m);});
       h+=foldHtml('openDone','已完成 '+g.done.length+' 件',td.length?'今天完成 '+td.length+' 件':'',cards(td.concat(g.done.filter(function(t){return td.indexOf(t)<0;}))));}
     if(boss)h+='<div class="row"><label class="chk"><input type="checkbox" data-act="show-archived"'+(ui.showArchived?' checked':'')+'> 顯示封存</label></div>';
+    if(!one){
     if(boss||!mk)h+=foldHtml('openCal','店內行事曆',nextEvText(d),evHtml(m,{noHead:true}));
     var mt=d.meeting;
     h+=foldHtml('openMt','最新主管會議記錄',mt.state==='ok'?fmtDW(mt.date):(mt.state==='bad'?'資料有問題':'還沒有'),meetingHtml(m,true));
     h+=invHtml(m);
     h+=foldersHtml(m);
+    }
   } else if(m.state==='invalid'){
     h+='<div class="box err"><h3>連結無效，請向 Maurice 索取</h3></div>';
   } else if(m.state==='loading'){
@@ -1008,7 +1027,7 @@ function submitForm(){
     var ms=[];for(var i=0;i<f.msCount;i++)ms.push(drafts['f:ms:'+i]||'');
     base.milestones=ms;
     if(gateOn(MODEL))base.kinds=f.kinds.slice(0,f.msCount).map(function(k){return k||'';});
-    send('addTask',base,function(){ui.form=null;clearDrafts('f:');});
+    send('addTask',base,function(){ui.form=null;clearDrafts('f:');if(owners.indexOf(ui.who)<0)ui.who='';});
   }else{
     base.id=f.id;base.msTexts={};base.newMs=[];
     var gk=gateOn(MODEL);if(gk){base.msKinds={};base.newKinds=[];}
@@ -1016,7 +1035,7 @@ function submitForm(){
       if(j<f.orders.length){base.msTexts[f.orders[j]]=drafts['f:ms:'+j]||'';if(gk)base.msKinds[f.orders[j]]=f.kinds[j]||'';}
       else{base.newMs.push(drafts['f:ms:'+j]||'');if(gk)base.newKinds.push(f.kinds[j]||'');}
     }
-    send('editTask',base,function(){ui.form=null;clearDrafts('f:');});
+    send('editTask',base,function(){ui.form=null;clearDrafts('f:');if(owners.indexOf(ui.who)<0)ui.who='';});
   }
 }
 
@@ -1115,6 +1134,9 @@ $('app').addEventListener('click',function(e){
     if(toArch&&ui.armed!==id){ui.armed=id;render(MODEL);return;}   // 第一次按只是確認，再按一次才封存
     ui.armed=null;
     send('setArchived',{id:id,archived:toArch});
+  }else if(act==='who'){
+    ui.who=el.getAttribute('data-who')||'';render(MODEL);
+    var wb=document.querySelector('.whobar'),wt=document.querySelector('.top');if(wb&&wt&&window.scrollY>wt.offsetHeight)window.scrollTo(0,wt.offsetHeight);   // 已經往下滑了：回到他的第一件
   }else if(act==='new-form'){openNew();}
   else if(act==='edit-form'){openEdit(id);}
   else if(act==='form-cancel'){ui.form=null;clearDrafts('f:');render(MODEL);}
