@@ -7,85 +7,107 @@
 <title>手在比薩員工資訊</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;700&display=swap">
 <style>
-:root{--bg:#f3ece0;--surface:#fffdf8;--ink:#2a2118;--muted:#6f6254;--line:#dccdb6;--basil:#2f8a4e;--basil-soft:#e2f2e7;--tomato:#d23b2a;--tomato-soft:#fbe7e3;--amber:#b7791f;--amber-soft:#fbf0dc;
---f-pixel:"DotGothic16","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+:root{color-scheme:light;--bg:#f4f7f7;--card:#fff;--ink:#1b2629;--muted:#4b595d;--soft:#e0edee;--teal:#2f6a70;--deep:#1f4c51;--red:#b3141a;--redb:#fbe3e0;--yel:#6b4a00;--yelb:#ffe08a;--yels:#fff3cf;
+--f-pixel:"DotGothic16","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;--f-body:"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body)}
-.wrap{max-width:960px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
-.top{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;background:#2a2118;color:#f3e6c8;border-radius:8px;padding:10px 14px}
-.top .date{font-family:var(--f-pixel);font-size:22px;letter-spacing:.04em}
-.banner{position:relative;width:100%;aspect-ratio:1024/338;border-radius:6px;overflow:hidden;background:#222;border:3px solid #2a2118}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);text-autospace:normal;font-variant-numeric:tabular-nums}
+:is(a,button):focus-visible{outline:3px solid #489299;outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px 48px;display:flex;flex-direction:column;gap:16px}
+.wrap>*{min-width:0}
+.testbar{margin:0 -16px -16px;background:var(--yelb);color:var(--yel);text-align:center;font-weight:700;padding:8px 16px}
+.top{margin:0 -16px;background:#fff;padding:16px;display:grid;gap:16px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top .date{display:block;font-size:24px;line-height:1.35;font-weight:700;color:var(--deep)}
+#foot{display:block;margin-top:2px;font-size:14px;line-height:1.45;color:var(--muted)}
+#reload{flex:none;font:600 16px/1.3 var(--f-body);min-height:44px;padding:8px 16px;border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:10px;cursor:pointer}
+#reload[disabled]{border-color:var(--muted);color:var(--muted)}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.nav button,.nav a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;padding:8px 4px;border-radius:12px;font:700 17px/1.3 var(--f-body);cursor:pointer;text-decoration:none;overflow-wrap:anywhere;text-wrap:balance}
+.nav button{border:0;background:var(--soft);color:var(--deep)}
+.nav button[aria-pressed=true]{background:var(--teal);color:#fff}
+.nav a{border:1px solid var(--teal);background:#fff;color:var(--teal)}
+#linkCard,#links{display:contents}
+.cards{gap:0!important}
+.top{margin-bottom:8px!important}
+.wrap .cards{margin-top:8px}
+@media(max-width:359px){.nav button,.nav a{font-size:15px}.item .t{flex-basis:120px}}
+.card[data-v]{display:none}
+[data-view=today] .card[data-v=today],[data-view=tomorrow] .card[data-v=tomorrow],[data-view=week] .card[data-v=week],[data-view=quick] .card[data-v=quick]{display:block}
+.wrap:not([data-view=today]) .banner:not(.on){display:none}
+.banner{position:relative;width:100%;aspect-ratio:1024/338;border-radius:14px;overflow:hidden;background:#222}
 .banner>img.bg{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;display:block}
 .board{position:absolute;left:52.6%;top:18%;width:23.4%;height:43%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--f-pixel);color:#2a1a0c;text-align:center;line-height:1.25;padding:4px}
 .board .b1{font-size:clamp(10px,2.6vw,16px)}
 .board .b2{font-size:clamp(13px,3.8vw,24px);font-weight:700}
-.mascot{position:absolute;left:40%;bottom:1%;height:66%;transform:translateX(-50%);image-rendering:pixelated}
 .chi{position:absolute;bottom:2%;left:60%;height:auto;transform:translateX(-50%);pointer-events:none;z-index:2}
 .chi.flip{transform:translateX(-50%) scaleX(-1)}
 .bubble{position:absolute;transform:translateX(-50%);z-index:3;background:#fffdf8;border:2px solid #2a1a0c;padding:2px 8px;font-family:var(--f-pixel);font-size:clamp(9px,2.2vw,15px);color:#2a1a0c;white-space:nowrap;pointer-events:none}
 .bubble::after{content:"";position:absolute;left:50%;top:100%;margin-left:-4px;border:4px solid transparent;border-top-color:#2a1a0c}
-.cards{display:flex;flex-direction:column;gap:14px}
-.days{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
-.days.one{grid-template-columns:minmax(0,1fr)!important}
-.card.tmr{border-style:dashed;background:#fbf7ef;box-shadow:none}
-.links{display:flex;flex-wrap:wrap;gap:12px}
-.links a{flex:1 1 0;min-width:140px;display:block;text-align:center;font-family:var(--f-pixel);font-size:18px;color:var(--ink);text-decoration:none;background:var(--amber-soft);border:2px solid #2a2118;border-radius:4px;padding:10px 12px;overflow-wrap:anywhere}
-.card{background:var(--surface);border:2px solid #2a2118;border-radius:6px;padding:14px 16px;box-shadow:3px 3px 0 rgba(42,33,24,.25)}
-.card h2{margin:0 0 8px;font-family:var(--f-pixel);font-size:19px;font-weight:400;letter-spacing:.05em}
-.item{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px dashed var(--line)}
-.item:first-of-type{border-top:0}
-.item img{height:40px;width:auto;image-rendering:pixelated;flex:none}
-.item .t{font-size:20px;font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
-.tag{font-size:14px;font-weight:700;padding:1px 10px;border-radius:999px;white-space:nowrap}
-.tag.last{background:var(--tomato-soft);color:var(--tomato)}
-.tag.later{background:var(--amber-soft);color:var(--amber)}
-.tag.past{background:#ece6db;color:var(--muted)}
-.empty{color:var(--muted);padding:6px 0;font-size:17px}
-.dl{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center}
-.dl .d{font-family:var(--f-pixel);font-size:16px;color:var(--muted)}
-.dl .n{font-weight:700;font-size:18px;overflow-wrap:anywhere}
-.dl .past{opacity:.5;text-decoration:line-through}
-.cloth-row{display:flex;align-items:center;gap:14px;padding:6px 0}
-.cloth-row img{height:56px;image-rendering:pixelated}
-.cloth-row .verb{font-family:var(--f-pixel);font-size:34px;line-height:1}
-.cloth-row .verb.keep{color:var(--basil)}.cloth-row .verb.toss{color:var(--tomato)}.cloth-row .verb.unknown{color:var(--amber);font-size:22px}
-.cloth-row .sub{color:var(--muted);font-size:15px}
-.alert{border:2px solid var(--tomato);background:var(--tomato-soft);color:#7a1d12;border-radius:6px;padding:12px 14px}
-.alert b{display:block;font-size:19px}
-.alert small{display:block;margin-top:4px;font-size:13px;overflow-wrap:anywhere}
-.warn{border:2px dashed var(--amber);background:var(--amber-soft);color:#6b4710;border-radius:6px;padding:10px 14px;font-size:14px}
-.warn ul{margin:4px 0 0;padding-left:1.2em}
-.foot{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--muted);text-align:center}
-.foot button{font:inherit;font-size:15px;padding:6px 18px;border:2px solid #2a2118;background:var(--surface);color:var(--ink);border-radius:4px;cursor:pointer}
-.foot button[disabled]{opacity:.5}
-.testbar{background:#b7791f;color:#fff;text-align:center;font-weight:700;padding:4px;border-radius:4px}
-.quick .q{display:grid;grid-template-columns:5.2em 1fr;gap:4px 12px;padding:8px 0;border-top:1px dashed var(--line);align-items:baseline}
-.quick .q:first-of-type{border-top:0}
-.quick .k{font-family:var(--f-pixel);font-size:17px;color:var(--basil);overflow-wrap:anywhere}
-.quick .k.in{color:var(--amber)}
-.quick .v{font-size:17px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-line}
-.quick .src{font-size:12px;color:var(--muted);margin-left:6px;white-space:nowrap}
+.cards{display:flex;flex-direction:column;gap:32px;margin-top:8px}
+.card h2{margin:0 0 12px;font-size:22px;line-height:1.35;font-weight:700}
+#today,#tomorrow,.dl,.q{background:var(--card);border-radius:14px;padding:8px 16px}
+#tomorrow{background:var(--soft)}
+.item{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:12px 0}
+.item img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated;flex:none}
+.item .t{font-size:20px;line-height:1.5;font-weight:700;flex:1 1 160px;min-width:0;overflow-wrap:anywhere;text-wrap:pretty}
+.item.long{align-items:flex-start}
+.item .t.long{font-size:17px;line-height:1.65;font-weight:400}
+.tag{font-size:14px;line-height:1.4;font-weight:600;padding:4px 8px;border-radius:7px;white-space:nowrap}
+.tag.last{background:var(--redb);color:var(--red)}
+.tag.later{background:var(--yelb);color:var(--yel)}
+.tag.past{background:var(--soft);color:var(--muted)}
+.empty{color:var(--muted);padding:12px 0;font-size:17px}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:baseline;padding-block:16px}
+.dl .empty{grid-column:1/-1;padding:0}
+.dl .d{font-size:16px;color:var(--teal);font-weight:600}
+.dl .n{font-weight:700;font-size:18px;line-height:1.5;overflow-wrap:anywhere;text-wrap:pretty}
+.dl .past{color:var(--muted);text-decoration:line-through}
+.dl .tag.past{text-decoration:none}
+#quick{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.quick .q{padding:16px}
+.quick .k{font-size:19px;line-height:1.4;font-weight:700;color:var(--teal);margin-bottom:8px;overflow-wrap:anywhere}
+.quick .k.in{color:var(--yel)}
+.quick .v{font-size:17px;line-height:1.65;overflow-wrap:anywhere}
+.quick .v p{margin:0;text-wrap:pretty}
+.quick .v p+p{margin-top:8px}
+.quick .src{display:block;margin-top:4px;font-size:14px;color:var(--muted)}
+.alert{background:var(--redb);color:var(--red);border-radius:14px;padding:16px}
+.alert b{display:block;font-size:20px;line-height:1.4}
+.alert small{display:block;margin-top:4px;font-size:15px;overflow-wrap:anywhere}
+.warn{background:var(--yels);color:var(--yel);border-radius:14px;padding:16px;font-size:15px;overflow-wrap:anywhere}
+.warn ul{margin:4px 0 0;padding-left:24px}
 [hidden]{display:none!important}
-@media(min-width:700px){.item .t{font-size:22px}.days{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#quick .q{padding:0}
+.q summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 16px;cursor:pointer;list-style:none}
+.q summary::-webkit-details-marker{display:none}
+.q summary::after{content:"";flex:none;width:10px;height:10px;margin:0 4px;border:solid var(--teal);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.q[open] summary::after{transform:rotate(-135deg)}
+.q .qh{padding:16px 16px 8px}
+.q summary .k,.q .qh .k{display:block;margin:0}
+.q .v{padding:0 16px 16px}
+@media(min-width:700px){.nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:992px){.top,.testbar{margin-inline:0}.top{border-radius:0 0 14px 14px}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="wrap" data-view="today">
   <div class="testbar" id="testbar" hidden>測試版：連到測試用的假資料，不是正式平台</div>
-  <div class="top"><span class="date" id="date"></span></div>
+  <div class="top">
+    <div class="bar"><div><span class="date" id="date"></span><span id="foot"></span></div><button id="reload" type="button">重新整理</button></div>
+    <div class="nav" id="nav" hidden><button type="button" data-go="today">今天</button><button type="button" data-go="tomorrow">明天</button><button type="button" data-go="week">本週期限</button><button type="button" data-go="quick">櫃檯快查</button><div id="linkCard" hidden><div id="links"></div></div></div>
+  </div>
   <div class="alert" id="err" hidden><b>讀不到資料，請看白板</b><small id="errMsg"></small></div>
   <div class="banner"><img class="bg" id="bgImg" alt=""><div class="board"><div class="b1" id="b1"></div><div class="b2" id="b2"></div></div><img class="chi" id="chi" alt=""><div class="bubble" id="bubble" hidden>凹嗚嗚嗚嗚</div></div>
   <div class="warn" id="warn" hidden></div>
   <div class="cards" id="cards">
     <div class="days">
-      <section class="card"><h2>今天要做</h2><div id="today"></div></section>
-      <section class="card tmr" id="tmrCard" hidden><h2 id="tmrTitle">明天</h2><div id="tomorrow"></div></section>
+      <section class="card" data-v="today"><h2>今天要做</h2><div id="today"></div></section>
+      <section class="card tmr" data-v="tomorrow" id="tmrCard" hidden><h2 id="tmrTitle">明天</h2><div id="tomorrow"></div></section>
     </div>
-    <section class="card"><h2>本週期限</h2><div class="dl" id="week"></div></section>
-    <section class="card quick" id="quickCard" hidden><h2>櫃檯快查</h2><div id="quick"></div></section>
-    <section class="card" id="linkCard" hidden><h2>連結</h2><div class="links" id="links"></div></section>
+    <section class="card" data-v="week"><h2>本週期限</h2><div class="dl" id="week"></div></section>
+    <section class="card quick" data-v="quick" id="quickCard" hidden><h2>櫃檯快查</h2><div id="quick"></div></section>
   </div>
-  <div class="foot"><span id="foot"></span><button id="reload" type="button">重新整理</button></div>
 </div>
 
 
@@ -118,13 +140,13 @@ function render(m) {
   document.getElementById('b2').textContent = m.boardLine2;
   document.getElementById('foot').textContent = '資料讀取時間 ' + m.readAt + '　打開或按「重新整理」才會更新';
 
-  var err = document.getElementById('err'), cards = document.getElementById('cards'), warn = document.getElementById('warn');
+  var err = document.getElementById('err'), cards = document.getElementById('cards'), warn = document.getElementById('warn'), nav = document.getElementById('nav'), banner = document.querySelector('.banner');
   if (!m.ok) {
-    err.hidden = false; cards.hidden = true; warn.hidden = true;
+    err.hidden = false; cards.hidden = true; warn.hidden = true; nav.hidden = true; banner.classList.add('on');
     document.getElementById('errMsg').textContent = m.message || '';
     return;
   }
-  err.hidden = true; cards.hidden = false;
+  err.hidden = true; cards.hidden = false; nav.hidden = false; banner.classList.remove('on');
 
   // 警告：哪幾列試算表資料有問題
   clear(warn);
@@ -145,7 +167,9 @@ function render(m) {
     items.forEach(function (it) {
       var row = el('div', 'item');
       var im = el('img'); im.alt = it.category; im.src = ART['icon_' + it.category]; row.appendChild(im);
-      row.appendChild(el('div', 't', it.text));
+      var long = String(it.text).length > 45;
+      if (long) row.className += ' long';
+      row.appendChild(el('div', 't' + (long ? ' long' : ''), it.text));
       if (it.last) row.appendChild(el('span', 'tag last', lastText));
       box.appendChild(row);
     });
@@ -157,7 +181,6 @@ function render(m) {
     dayList(document.getElementById('tomorrow'), m.tomorrowItems, '明天沒有事項', '最晚明天');
     tmrCard.hidden = false;
   } else { tmrCard.hidden = true; }
-  document.querySelector('.days').classList.toggle('one', tmrCard.hidden);
 
   var W = document.getElementById('week'); clear(W);
   if (!m.deadlines.length) W.appendChild(el('div', 'empty', '本週沒有期限'));
@@ -180,19 +203,35 @@ function render(m) {
   document.getElementById('linkCard').hidden = !L.firstChild;
 
   // 櫃檯快查：內容由 Google 試算表「櫃檯快查」分頁給；舊版伺服器沒有這一項時整區不顯示
-  var Q = document.getElementById('quick'); clear(Q);
+  var Q = document.getElementById('quick'), openKey = (Q.querySelector('details[open]') || {dataset: {}}).dataset.key; clear(Q);
   var quick = Array.isArray(m.quick) ? m.quick : [];
   quick.forEach(function (x) {
     if (!x || typeof x.key !== 'string' || typeof x.text !== 'string' || !x.key || !x.text) return;
-    var row = el('div', 'q');
-    row.appendChild(el('div', 'k' + (x.key.indexOf('只對內') >= 0 ? ' in' : ''), x.key));
-    var v = el('div', 'v', x.text);
-    if (typeof x.src === 'string' && x.src) v.appendChild(el('span', 'src', '手冊第 ' + x.src + ' 條'));
+    var fixed = x.key.indexOf('過敏發作') >= 0; // 緊急的這格一直攤開，不用點
+    var row = el(fixed ? 'div' : 'details', 'q'), head = el(fixed ? 'div' : 'summary', fixed ? 'qh' : ''); if (!fixed) row.setAttribute('name', 'quick');
+    row.dataset.key = x.key; if (!fixed) row.open = x.key === openKey;
+    head.appendChild(el('span', 'k' + (x.key.indexOf('只對內') >= 0 ? ' in' : ''), x.key)); row.appendChild(head);
+    var v = el('div', 'v');
+    x.text.split('\n').forEach(function (line) { v.appendChild(el('p', null, line)); });
+    if (typeof x.src === 'string' && x.src) v.lastChild.appendChild(el('span', 'src', '手冊第 ' + x.src + ' 條'));
     row.appendChild(v);
     Q.appendChild(row);
   });
   document.getElementById('quickCard').hidden = !Q.firstChild;
+  go(document.getElementById('wrap').dataset.view);
 }
+
+// 頁首的按鈕：一次只看一種資訊；那一種這次沒有資料時，按鈕收起來、回到今天
+function go(v) {
+  var gone = {tomorrow: document.getElementById('tmrCard').hidden, quick: document.getElementById('quickCard').hidden};
+  if (gone[v]) v = 'today';
+  document.getElementById('wrap').dataset.view = v;
+  document.querySelectorAll('#nav button').forEach(function (b) {
+    b.hidden = !!gone[b.dataset.go];
+    b.setAttribute('aria-pressed', b.dataset.go === v);
+  });
+}
+document.querySelectorAll('#nav button').forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.go); }); });
 
 // 台北今天的「11/23（一）」，只在連不上 Google 時用
 function localDateText() {
@@ -204,7 +243,7 @@ function renderLoading() {
   document.getElementById('bgImg').src = ART.banner;
   document.getElementById('b1').textContent = '讀取中';
   document.getElementById('b2').textContent = '請稍等';
-  document.getElementById('cards').hidden = true;
+  document.getElementById('cards').hidden = true; document.getElementById('nav').hidden = true;
   document.getElementById('foot').textContent = '正在讀取資料…';
 }
 // 向 Google 拿這週的資料（不帶任何 Google 帳號，所以多帳號手機也能開）
