@@ -184,6 +184,8 @@ small.wtx{color:var(--teal)}small.bk{color:var(--red)}
 .pt{display:flex;flex-direction:column;gap:12px;line-height:1.7;text-align:left}.pt>*{min-width:0;overflow-wrap:anywhere;text-wrap:wrap}
 .pt .url{display:block;min-height:44px;line-height:44px;margin:-8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .askbox .pt{margin-top:4px}
+.howto{display:flex;flex-direction:column;gap:12px}.howto h3{margin:12px 0 0;font-size:18px;line-height:1.45}.howto p,.howto ol{margin:0}.howto ol{padding-left:24px}.howto li+li{margin-top:8px}
+.howto .hb{display:inline-block;margin-bottom:4px;padding:4px 12px;border-radius:8px;background:var(--teal);color:#fff;font-weight:600}.howto .hb.g{background:var(--soft);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -200,7 +202,7 @@ var STATUSES = ['未開始', '進行中', '完成', '卡住'];
 var MAX_MS = 15;
 var CATS = ['包場', '活動', '保養', '公休', '其他'];
 var CAT_PILL = { '包場': 's3', '活動': 's3', '保養': '', '公休': '', '其他': '' };
-var ui = { det: {}, stuck: {}, openCal: false, openMt: false, logged: false, evForm: false, openMeet: false, armed: null, form: null, showArchived: false, openDone: false, busy: false, cheer: {}, pop: null, timer: null, give: {}, giveErr: {}, ret: null, grp: {}, feat: null, openLater: false, who: '' };
+var ui = { det: {}, stuck: {}, openCal: false, openMt: false, logged: false, evForm: false, openMeet: false, armed: null, form: null, showArchived: false, openDone: false, busy: false, cheer: {}, pop: null, timer: null, give: {}, giveErr: {}, ret: null, grp: {}, feat: null, openLater: false, who: '', openHow: false };
 var drafts = {};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -558,7 +560,7 @@ function evHtml(m,o){
 }
 
 /* 最下面的資料夾連結（Maurice 2026-11-23）：網址存在試算表「設定」，由 Apps Script 只回給有專屬連結的人，網頁裡不寫網址 */
-var FOLDER_NOTE={'會議議程資料夾':'下次會議的議程；要編輯請用 Safari 或雲端硬碟 App 打開','操作手冊資料夾':'主管任務手冊、LINE 官方帳號說明','OA Plus 操作手冊':'LINE 官方帳號 OA Plus 後台怎麼用'};
+var FOLDER_NOTE={'會議議程資料夾':'下次會議的議程；要編輯請用 Safari 或雲端硬碟 App 打開','操作手冊資料夾':'LINE 官方帳號說明','OA Plus 操作手冊':'LINE 官方帳號 OA Plus 後台怎麼用'};
 // 每個連結收哪種網址（2026-11-29 加 OA Plus 操作手冊：Claude 網頁）；和 Apps Script 同一條規則
 function folderUrlOk(f){return f.name==='OA Plus 操作手冊'?/^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9_-]+$/.test(f.url):/^https:\/\/drive\.google\.com\/\S+$/.test(f.url);}
 /* 最上面那一行「設備壞了找誰」（Maurice 2026-12-28）：按了就在這裡展開，一項一張，電話按了直接撥。內容由 Apps Script 從試算表讀來，網頁裡不寫廠商和電話 */
@@ -583,6 +585,22 @@ function fixHtml(m){
 }
 // 這次讀不到、手機裡有上次的，就用上次的
 function keepFix(m){var f=m.data&&m.data.fix;if(!f||!f.err)return;var c=cacheLoad();if(c&&c.data&&c.data.fix&&!c.data.fix.err)m.data.fix=c.data.fix;}
+/* 平台怎麼用（取代 11/23 的主管任務手冊 PDF，Maurice 2026-12-29）。改了按鈕的字，這裡要跟著改 */
+function howHtml(){
+  var b=function(t,x,g){return '<p><span class="hb'+(g?' g':'')+'">'+t+'</span><br>'+x+'</p>';};
+  return '<div class="card howto"><p><b>有問題就說，不要拖到過期。</b></p>'+
+    '<h3>每次上班</h3><ol><li>打開平台，等資料讀好再按。</li><li>看最上面的大數字，就是今天要做幾件。有紅色「逾期」「老闆退回」「卡住」的先做。</li><li>大數字下面寫有新的，就打開「之後要做」，找到它按「收到」。</li><li>做完按卡片上的大按鈕，等右下角「存檔中」消失再關。</li></ol>'+
+    '<h3>大按鈕怎麼按</h3>'+
+    b('收到','新的工作。按了，老闆就知道你看到了。')+
+    b('這一步做完了','做完就按，不用打字。')+
+    b('交出這一步','要寫東西給老闆的。寫好按「送出」。沒有要寫的，也按「送出」，再按下面多出來的「沒有要補充，直接送出」。')+
+    b('交給老闆確認','要老闆點頭的。寫好送出，等他確認。')+
+    b('再交一次','老闆有問你問題。先寫回答，再送出。')+
+    '<h3>按「細節」還可以</h3><p>看全部關卡、寫回覆。</p>'+
+    b('卡住了','寫卡在哪裡，老闆會看到。能做了，再按「不卡了，繼續做」。',1)+
+    '<p>關卡勾錯了，再按一次那個方框。交給老闆確認的不能自己取消，寫回覆跟老闆說。</p><p>整件完成了才發現按錯，當天可以按「按錯了，還沒做完」，再把沒做完的那關取消勾。隔天才發現，跟老闆說。</p>'+
+    '<h3>出狀況</h3><p>寫沒有存成功：等畫面恢復，沒記到就再按一次。</p><p>寫連不上平台：按最下面「重新整理」。</p><p>其他看不懂的紅框：截圖傳給老闆。</p><p>設備壞了：按最上面「設備壞了找誰」，點電話就能撥。</p><p>你的平台連結不要傳給別人。</p></div>';
+}
 function foldersHtml(m){
   var fs=(Array.isArray(m.data.folders)?m.data.folders:[]).filter(function(f){return f&&typeof f.url==='string'&&folderUrlOk(f);});
   if(!fs.length)return '';
@@ -863,6 +881,7 @@ function render(m,nocollect){
     if(boss||!mk)h+=foldHtml('openCal','店內行事曆',nextEvText(d),evHtml(m,{noHead:true}));
     var mt=d.meeting;
     h+=foldHtml('openMt','最新主管會議記錄',mt.state==='ok'?fmtDW(mt.date):(mt.state==='bad'?'資料有問題':'還沒有'),meetingHtml(m,true));
+    if(!boss)h+=foldHtml('openHow','平台怎麼用','',howHtml());
     h+=invHtml(m);
     h+=foldersHtml(m);
     }
