@@ -137,7 +137,7 @@ function render(m) {
   document.getElementById('bgImg').src = ART.banner;
   document.getElementById('b1').textContent = m.boardLine1;
   document.getElementById('b2').textContent = m.boardLine2;
-  document.getElementById('foot').textContent = '資料讀取時間 ' + m.readAt + '　要看最新的請按「重新整理」';
+  document.getElementById('foot').textContent = '資料讀取時間 ' + m.readAt;
 
   var err = document.getElementById('err'), cards = document.getElementById('cards'), warn = document.getElementById('warn'), nav = document.getElementById('nav'), banner = document.querySelector('.banner');
   if (!m.ok) {
