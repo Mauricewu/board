@@ -57,6 +57,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);
 .tag.last{background:var(--redb);color:var(--red)}
 .tag.later{background:var(--yelb);color:var(--yel)}
 .tag.past{background:var(--soft);color:var(--muted)}
+.item .note{display:block;margin-top:4px;font-size:16px;line-height:1.5;font-weight:400;color:var(--teal);text-wrap:pretty}
+#mem{background:var(--card);border-radius:14px;padding:8px 16px}
+.mem{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:8px 0}
+.mem .tag{background:var(--soft);color:var(--deep);margin-top:2px}
+.mem.pin .tag{background:var(--yelb);color:var(--yel)}
+.mem .s{font-size:18px;line-height:1.5;overflow-wrap:anywhere;text-wrap:pretty}
+.mem.pin .s{font-weight:700}
+.mem .old{display:block;font-size:15px;font-weight:400;color:var(--muted)}
+.days{display:flex;flex-direction:column;gap:24px}
+@media(min-width:900px){[data-view=today] .days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#todayCard{order:-1}#memCard[hidden]+#todayCard{grid-column:1/3}}
 .empty{color:var(--muted);padding:12px 0;font-size:17px}
 .dl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:baseline;padding-block:16px}
 .dl .empty{grid-column:1/-1;padding:0}
@@ -101,7 +111,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);
   <div class="warn" id="warn" hidden></div>
   <div class="cards" id="cards">
     <div class="days">
-      <section class="card" data-v="today"><h2>今天要做</h2><div id="today"></div></section>
+      <section class="card" data-v="today" id="memCard" hidden><h2>最近公告</h2><div id="mem"></div></section>
+      <section class="card" data-v="today" id="todayCard"><h2>今天要做</h2><div id="today"></div></section>
       <section class="card tmr" data-v="tomorrow" id="tmrCard" hidden><h2 id="tmrTitle">明天</h2><div id="tomorrow"></div></section>
     </div>
     <section class="card" data-v="week"><h2>本週期限</h2><div class="dl" id="week"></div></section>
@@ -169,11 +180,22 @@ function render(m) {
       var long = String(it.text).length > 45;
       if (long) row.className += ' long';
       row.appendChild(el('div', 't' + (long ? ' long' : ''), it.text));
+      if (typeof it.note === 'string' && it.note) row.querySelector('.t').appendChild(el('span', 'note', it.note));
       if (it.last) row.appendChild(el('span', 'tag last', lastText));
       box.appendChild(row);
     });
   }
   dayList(document.getElementById('today'), m.todayItems, '今天沒有事項', '最晚今天');
+  // 最近公告：公告拆成的短句，由 Google 那邊算好今天該出現哪三句；沒有就整格不顯示
+  var M = document.getElementById('mem'); clear(M);
+  (Array.isArray(m.notices) ? m.notices : []).forEach(function (x) {
+    if (!x || typeof x.text !== 'string' || !x.text) return;
+    var row = el('div', 'mem' + (x.pin ? ' pin' : '')), s = el('div', 's', x.text);
+    row.appendChild(el('span', 'tag', x.who));
+    if (x.pin && x.old) s.appendChild(el('span', 'old', '改了，以前是 ' + x.old));
+    row.appendChild(s); M.appendChild(row);
+  });
+  document.getElementById('memCard').hidden = !M.firstChild;
   var tmrCard = document.getElementById('tmrCard');
   if (Array.isArray(m.tomorrowItems)) {
     document.getElementById('tmrTitle').textContent = '明天（星期' + (m.tomorrowDayChar || '') + '）';
