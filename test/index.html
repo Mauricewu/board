@@ -943,8 +943,11 @@ function cacheLoad(){try{var c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null
 function cacheClear(){try{localStorage.removeItem(CACHE_KEY);}catch(e){}}
 
 // 讀取最新資料。還沒成功記過「開啟平台」之前，都帶 log=1；記過以後按「重新整理」就不再記
-function loadModel(btn){
+function loadModel(btn,auto){
+  var was=LAST;
   apiGet(!ui.logged).then(function(m){
+    if(auto&&((m&&m.state!=='ok'&&m.state!=='invalid')||Q.length||ui.busy||LAST!==was||typing())){if(btn){btn.disabled=false;btn.textContent='重新整理';}return;}   // 自動重讀的途中又按了或打了字：這次讀到的不用，免得蓋掉剛做的；伺服器剛好出錯：留著原本的畫面
+    ui.loadedAt=Date.now();
     if(m&&m.state==='ok'){ui.logged=true;cacheSave(m);}else if(m&&m.state==='invalid')cacheClear();
     ui.stale=false;ui.staleErr=null;LAST=JSON.stringify(m);ui.grp={};ui.feat=null;
     untoast();MODEL=m;render(m);
@@ -958,11 +961,15 @@ function loadModel(btn){
   });
 }
 
-document.addEventListener('visibilitychange',function(){   // 網頁開著過夜、隔天切回來：日期變了就自動重讀一次
+// 正在有字的格子裡打字、或有表單開著：不自動重讀（其他打到一半的字，重畫時會自己放回去）
+function typing(){var a=document.activeElement;return !!(ui.form||ui.evForm||ui.ret||ui.armed||(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName)&&String(a.value||'').trim()));}
+document.addEventListener('visibilitychange',function(){   // 網頁開著、切回來：換日了，或離上次讀超過 10 分鐘，就自動重讀一次（2026-12-30：留言和改過的期限才看得到）
   try{if(document.visibilityState!=='visible')return;
     var td=taipeiToday();
-    if(!td||!MODEL||MODEL.state!=='ok'||!MODEL.data||MODEL.data.today===td||Q.length||ui.busy||ui.stale)return;   // 還在讀上次快取的最新資料時不重複讀
-    collect();var b=$('reload');if(b){b.disabled=true;b.textContent='讀取中…';}loadModel(b);
+    if(!td||!MODEL||MODEL.state!=='ok'||!MODEL.data||(MODEL.data.today===td&&Date.now()-(ui.loadedAt||0)<600000)||Q.length||ui.busy||(ui.stale&&!ui.staleErr))return;   // 還在讀上次快取的最新資料時不重複讀
+    if(typing()||($('reload')||{}).disabled)return;
+    collect();
+    var b=$('reload');if(b){b.disabled=true;b.textContent='讀取中…';}loadModel(b,true);
   }catch(e){}
 });
 var Q=[];        // 排隊等存的動作，一次只送一筆，照按的順序
