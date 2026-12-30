@@ -184,6 +184,7 @@ small.wtx{color:var(--teal)}small.bk{color:var(--red)}
 .pt{display:flex;flex-direction:column;gap:12px;line-height:1.7;text-align:left}.pt>*{min-width:0;overflow-wrap:anywhere;text-wrap:wrap}
 .pt .url{display:block;min-height:44px;line-height:44px;margin:-8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .askbox .pt{margin-top:4px}
+.newmsg{background:var(--soft);border-radius:10px;padding:12px 16px;overflow-wrap:anywhere;display:grid;gap:12px}.newmsg b{color:var(--teal)}.newmsg .pt{margin-top:4px}.newmsg small{color:var(--muted);font-size:14px}
 .howto{display:flex;flex-direction:column;gap:12px}.howto h3{margin:12px 0 0;font-size:18px;line-height:1.45}.howto p,.howto ol{margin:0}.howto ol{padding-left:24px}.howto li+li{margin-top:8px}
 .howto .hb{display:inline-block;margin-bottom:4px;padding:4px 12px;border-radius:8px;background:var(--teal);color:#fff;font-weight:600}.howto .hb.g{background:var(--soft);color:var(--ink)}
 </style>
@@ -202,7 +203,7 @@ var STATUSES = ['未開始', '進行中', '完成', '卡住'];
 var MAX_MS = 15;
 var CATS = ['包場', '活動', '保養', '公休', '其他'];
 var CAT_PILL = { '包場': 's3', '活動': 's3', '保養': '', '公休': '', '其他': '' };
-var ui = { det: {}, stuck: {}, openCal: false, openMt: false, logged: false, evForm: false, openMeet: false, armed: null, form: null, showArchived: false, openDone: false, busy: false, cheer: {}, pop: null, timer: null, give: {}, giveErr: {}, ret: null, grp: {}, feat: null, openLater: false, who: '', openHow: false };
+var ui = { det: {}, stuck: {}, openCal: false, openMt: false, logged: false, evForm: false, openMeet: false, armed: null, form: null, showArchived: false, openDone: false, busy: false, cheer: {}, pop: null, timer: null, give: {}, giveErr: {}, ret: null, grp: {}, feat: null, late: {}, openLater: false, who: '', openHow: false };
 var drafts = {};
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -396,6 +397,39 @@ function isBoss(m){return m.me&&m.me.role==='老闆';}
 function isMine(t,m){return !!(m.me&&t.owners.indexOf(m.me.name)>=0);}
 function needAck(t,m){return !t.archived&&t.status!=='完成'&&isMine(t,m)&&!t.replies.some(function(r){return r.who===m.me.name;})&&!t.ms.some(function(x){return x.done&&x.by===m.me.name;});}
 
+/* 還沒看的留言（2026-12-30）：排在「我最後一次按收到或打字回覆」後面、別人寫的留言。只照試算表的「回覆」算，換手機也一樣；按「收到」或回覆才算看過，勾關、交出不算 */
+var ASK_FROM='2026-12-30';   // 更早的舊留言不亮，免得上線那天一片；「新交辦」卡上的補充說明不受這個限制
+function isSys(s){return ['（狀態改為','【交付】','【交給老闆確認】','【退回】'].some(function(p){return s.indexOf(p)===0;});}
+function isThanks(s){return /^(收到|謝謝[你妳您]?|感謝|辛苦了)+$/.test(s.replace(/[\s，,、。.！!～~]/g,''));}
+function asksOf(t,m){
+  if(!m.me||isBoss(m)||t.archived||!isMine(t,m))return [];
+  var fresh=needAck(t,m),out=[];
+  t.replies.forEach(function(r){var s=String(r.text||'').trim(),tm=String(r.time||'');
+    if(r.who===m.me.name){if(!isSys(s))out=[];return;}
+    if(!s||isSys(s)||isThanks(s))return;
+    if(!fresh&&/^\d{4}-\d{2}-\d{2}/.test(tm)&&tm.slice(0,10)<ASK_FROM)return;
+    out.push(r);});
+  var same=function(a){return out.some(function(b){return a.who===b.who&&a.time===b.time&&a.text===b.text;});};
+  return (ui.late[t.id]||[]).filter(function(a){return !same(a);}).concat(out);
+}
+function lateAsks(o,n){   // 存檔回來：按「收到」或回覆的那一刻，畫面上還沒有的留言，照樣當成還沒看
+  if(!o||!n||!o.data||!n.data||!n.me||isBoss(n))return;
+  n.data.tasks.forEach(function(t){var a=findTask(o,t.id);if(!a||!isMine(t,n))return;
+    var oth=function(x){return x.replies.filter(function(r){return r.who!==n.me.name;});},w=oth(a).length;
+    var add=oth(t).slice(w).filter(function(r){var s=String(r.text||'').trim();return s&&!isSys(s)&&!isThanks(s);});
+    if(add.length)ui.late[t.id]=(ui.late[t.id]||[]).concat(add);});
+}
+function hasNew(t,m){
+  var a=asksOf(t,m);if(!a.length)return false;if(!needAck(t,m))return true;
+  var ms=function(x){return Date.parse(String(x||'').slice(0,19).replace(' ','T'));},c=ms(t.created);   // 還沒按「收到」的新卡：放卡一小時後才補的留言才算新的，當時附的說明不算
+  return a.some(function(r){return String(r.time).slice(0,10)>=ASK_FROM&&ms(r.time)-c>3600000;});
+}
+function onlyWait(t){return t.ms.some(isWaiting)&&!t.ms.some(function(x){return !x.done&&!isWaiting(x);});}   // 都交了、只等老闆確認
+function asksHtml(a){   // 直接寫在卡片上，不用開「細節」
+  if(!a.length)return '';
+  return '<div class="newmsg">'+(a.length>3?'<small>前面還有 '+(a.length-3)+' 則，在「細節」裡。</small>':'')+
+    a.slice(-3).map(function(r){return '<div><b>'+esc(r.who)+' '+fmtT(r.time)+'</b>'+paras(r.text)+'</div>';}).join('')+'<small>有問你的，按「回覆」；只是告訴你的，按「收到」。</small></div>';}
+
 var OWN_CLS={'內場主管':'r-in','外場主管':'r-out','行銷':'r-mk'};
 function ownersHtml(t,m){return t.owners.map(function(n){var r='';(m.people||[]).forEach(function(p){if(p.name===n)r=OWN_CLS[p.role]||'';});return '<span class="own'+(r?' '+r:'')+'">'+esc(n)+'</span>';}).join('');}
 function doneDay(t){   // 這件變成完成的日期。伺服器有「完成日」欄（2026-11-25 起）就只看它；舊伺服器沒有這欄才用下面的推算。關卡全勾完：看最晚勾的那一關（回覆、編輯也會改「最後更新」，所以不看它）；沒勾完就手動改完成、或沒有關卡：看「最後更新」
@@ -528,7 +562,7 @@ function progHtml(m){
   ps.forEach(function(p){
     var ts=d.tasks.filter(function(t){return !t.archived&&t.status!=='完成'&&t.owners.indexOf(p.name)>=0;});
     var tot=0,dn=0,od=0,near='';
-    ts.forEach(function(t){tot+=t.ms.length;dn+=t.ms.filter(function(x){return x.done;}).length;var dn2=dueNow(t);if(t.overdue)od++;else if(dn2&&(!near||dn2<near))near=dn2;});
+    ts.forEach(function(t){tot+=t.ms.length;dn+=t.ms.filter(function(x){return x.done;}).length;var dn2=dueNow(t);if(t.overdue&&(isBoss(m)||!onlyWait(t)))od++;else if(dn2&&(!near||dn2<near))near=dn2;});
     h+='<div class="prow"><span class="own '+OWN_CLS[p.role]+'">'+esc(p.name)+'</span>';
     if(!ts.length){h+='<span class="muted">沒有未完成的交辦</span></div>';return;}
     h+='<span class="pn">'+ts.length+' 件未完成</span><span class="muted">關卡 '+dn+'／'+tot+'</span>';
@@ -591,7 +625,7 @@ function howHtml(){
   return '<div class="card howto"><p><b>有問題就說，不要拖到過期。</b></p>'+
     '<h3>每次上班</h3><ol><li>打開平台，等資料讀好再按。</li><li>看最上面的大數字，就是今天要做幾件。有紅色「逾期」「老闆退回」「卡住」的先做。</li><li>大數字下面寫有新的，就打開「之後要做」，找到它按「收到」。</li><li>做完按卡片上的大按鈕，等右下角「存檔中」消失再關。</li></ol>'+
     '<h3>大按鈕怎麼按</h3>'+
-    b('收到','新的工作。按了，老闆就知道你看到了。')+
+    b('收到','新的工作，或新的留言。按了，對方就知道你看到了。')+
     b('這一步做完了','做完就按，不用打字。')+
     b('交出這一步','要寫東西給老闆的。寫好按「送出」。沒有要寫的，也按「送出」，再按下面多出來的「沒有要補充，直接送出」。')+
     b('交給老闆確認','要老闆點頭的。寫好送出，等他確認。')+
@@ -654,6 +688,7 @@ function dueNow(t){
 }
 function dueTag(t,m){   // 卡片右上角的期限標籤
   if(t.archived||t.status==='完成')return '';
+  if(!isBoss(m)&&onlyWait(t))return '';   // 不算他逾期
   var dn=dueNow(t),n=dn?daysBetween(m.data.today,dn):null;
   if(t.overdue)return '<span class="pill red">逾期'+(n!==null&&n<0?' '+(-n)+' 天':'')+'</span>';
   if(n===null)return '';
@@ -661,7 +696,9 @@ function dueTag(t,m){   // 卡片右上角的期限標籤
 }
 /* 分組：now＝今天要做（逾期、今天到期、老闆退回），later＝之後，done＝今天完成；老闆多一組 wait＝等你確認。
    按完那張先留在原地（ui.grp），重新整理才搬，免得按完卡片不見、要改也找不到 */
-function rawGrp(t,m){
+function rawGrp(t,m){return !isBoss(m)&&hasNew(t,m)?'now':baseGrp(t,m);}   // 有新留言：不管完成、沒期限，都放到打開就看得到的地方
+function msgOnly(t,m){return !isBoss(m)&&hasNew(t,m)&&baseGrp(t,m)!=='now';}   // 今天沒有要做，只是有新留言
+function baseGrp(t,m){
   var boss=isBoss(m);
   if(t.archived)return 'later';
   if(t.status==='完成')return 'done';
@@ -682,19 +719,20 @@ function nearText(d,list){   // 「最近 12/31（四）」
   return near?'最近 '+fmtDW(near):'';
 }
 function topHtml(m){
-  var d=m.data,boss=isBoss(m),all=d.tasks.filter(function(t){return !t.archived&&t.status!=='完成'&&(boss||isMine(t,m));});
+  var d=m.data,boss=isBoss(m),all=d.tasks.filter(function(t){return !t.archived&&(t.status!=='完成'||(!boss&&hasNew(t,m)))&&(boss||isMine(t,m));});
   var by=function(g){return all.filter(function(t){return rawGrp(t,m)===g;});},now=by('now'),later=by('later'),big,s=[],n;
   if(boss){
     n=by('wait').length;big=n?'<b>'+n+'</b>件等你確認':'沒有等你確認的';
     var od=all.filter(function(t){return t.overdue;}).length,st=all.filter(function(t){return t.status==='卡住';}).length,td=all.filter(function(t){return !t.overdue&&dueNow(t)===d.today;}).length;
     s.push([od?'逾期 '+od+' 件':'沒有逾期',st?'卡住 '+st+' 件':'沒有卡住',td?'今天到期 '+td+' 件':'今天沒有到期的'].join('，')+'。');
   }else{
-    n=now.length;var o2=now.filter(function(t){return t.overdue;}).length,nw=later.filter(function(t){return needAck(t,m);}).length;
-    big=n?'<b>'+n+'</b>件今天要做':(d.tasks.some(function(t){return isMine(t,m)&&ui.grp[t.id]==='now';})?'今天的都做完了':all.length?'今天沒有要交的':'你目前沒有要做的交辦');
+    var nm=now.filter(function(t){return msgOnly(t,m);}).length;n=now.length-nm;var o2=now.filter(function(t){return t.overdue&&!onlyWait(t);}).length,nw=later.filter(function(t){return needAck(t,m);}).length;
+    big=n?'<b>'+n+'</b>件今天要做':nm?'<b>'+nm+'</b>件有新留言':(d.tasks.some(function(t){return isMine(t,m)&&ui.grp[t.id]==='now';})?'今天的都做完了':all.length?'今天沒有要交的':'你目前沒有要做的交辦');
     if(o2)s.push('其中 '+o2+' 件已逾期。');
+    if(nm)s.push(n?'另外 '+nm+' 件有新留言。':'今天沒有要交的。');
     if(later.length)s.push('之後還有 '+later.length+' 件'+(nw?'，'+nw+' 件是新的，還沒按「收到」':'')+'。');
   }
-  return '<p class="num'+(n?'':' z')+'">'+big+'</p>'+(s.length?'<p class="s">'+s.join('')+'</p>':'');
+  return '<p class="num'+(n||nm?'':' z')+'">'+big+'</p>'+(s.length?'<p class="s">'+s.join('')+'</p>':'');
 }
 // 老闆專用：最上面一排，按了只看那一位（Maurice 2026-12-29）
 function whoList(m){return (m.people||[]).filter(function(p){return OWN_CLS[p.role];});}
@@ -711,12 +749,13 @@ function qCard(t,m){
   var back=null,next=null,wait=null;   // 交付型關卡（2026-12-04）：被退回的關卡優先；等老闆確認的關卡跳過
   t.ms.forEach(function(x){if(!back&&isBack(x))back=x;if(!wait&&isWaiting(x))wait=x;if(!next&&!x.done&&!isWaiting(x))next=x;});
   var target=back||next;
-  var ack=needAck(t,m);
+  var fresh=needAck(t,m),asks=asksOf(t,m),ack=fresh||asks.length>0;   // 有新留言時大按鈕先是「收到」
   var h='<div class="qc'+(open?' open':'')+(ro?' gone':'')+(back&&!ro&&t.status!=='完成'?' back':'')+'" data-card="'+esc(t.id)+'"><div class="qh"><div>';
   if(!mine||t.owners.length>1)h+='<div class="who2" style="margin-bottom:4px">'+ownersHtml(t,m)+'</div>';
   h+='<div class="qt">'+esc(t.title)+'</div></div><div class="tags">';
-  if(ack)h+='<span class="pill new">新交辦</span>';
-  else if(t.unreplied)h+='<span class="pill">未回覆</span>';
+  if(fresh)h+='<span class="pill new">新交辦</span>';
+  if(asks.length&&(!fresh||hasNew(t,m)))h+='<span class="pill new">新留言</span>';
+  else if(!fresh&&t.unreplied)h+='<span class="pill">未回覆</span>';
   if(back&&!ro&&t.status!=='完成')h+='<span class="pill red">老闆退回</span>';
   if(wait&&!ro&&t.status!=='完成')h+='<span class="pill s3">等老闆確認</span>';
   if(t.status==='卡住'&&!ro)h+='<span class="pill s4">卡住</span>';
@@ -725,6 +764,7 @@ function qCard(t,m){
   else if(t.status==='完成')h+='<span class="pill s3">完成</span>';
   h+=dueTag(t,m)+'</div></div>';
   if(back&&!ro&&t.status!=='完成'){var ask=backAsk(t,back);if(ask)h+='<div class="askbox"><b>Maurice 問：</b>'+paras(ask)+'</div>';}
+  h+=asksHtml(asks);
   var qn;
   if(t.status==='完成')qn='<b>已完成</b>'+(total&&!all?'（還有關卡沒勾）':'');
   else if(!total)qn='還沒有關卡';
@@ -765,7 +805,7 @@ function qCard(t,m){
     if(gx){giveBox=giveHtml(t,gx);main='';}
   }
   h+=giveBox;
-  h+='<div class="qb">'+main+'<button class="det'+(main?'':' wide')+'" data-act="det" data-id="'+esc(t.id)+'" aria-label="'+(open?'收起':'細節')+'：'+esc(t.title)+'" aria-expanded="'+(open?'true':'false')+'">'+(open?'收起':'細節')+'</button></div>';
+  h+='<div class="qb">'+main+'<button class="det'+(main?'':' wide')+'" data-act="det" data-id="'+esc(t.id)+'" aria-label="'+(open?'收起':asks.length?'回覆':'細節')+'：'+esc(t.title)+'" aria-expanded="'+(open?'true':'false')+'">'+(open?'收起':asks.length?'回覆':'細節')+'</button></div>';
   if(open)h+=qDetail(t,m);
   return h+'</div>';
 }
@@ -848,7 +888,7 @@ function render(m,nocollect){
     var live=function(a){return a.filter(function(t){return t.status!=='完成';});},g={wait:[],now:[],later:[],done:[]},others=[];
     sorted.forEach(function(t){
       if(!boss&&!isMine(t,m)&&(t.status!=='完成'||doneToday(t,m))){others.push(t);return;}
-      g[t.status==='完成'&&!doneToday(t,m)?'done':grpOf(t,m)].push(t);});
+      g[t.status==='完成'&&!doneToday(t,m)&&(boss||grpOf(t,m)!=='now')?'done':grpOf(t,m)].push(t);});
     var laterFold=function(){
       if(!g.later.length)return '';
       var a=live(g.later),nw=boss?0:a.filter(function(t){return needAck(t,m);}).length;
@@ -862,14 +902,14 @@ function render(m,nocollect){
       h+=cards(g.now)+laterFold();
     }else{
       var mk=m.me.role==='行銷';
-      if(mk)h+=evHtml(m,{title:'店內行事曆與行銷活動',btn:'＋ 新增活動或檔期',hint:'包場、活動、行銷檔期都記在這裡；行銷檔期類別選「活動」'});
-      if(g.now.length)h+=headHtml('今天要做')+cards(g.now);
+      if(g.now.length){var mo=g.now.filter(function(t){return msgOnly(t,m);}).length;h+=headHtml(!mo?'今天要做':mo<g.now.length?'今天要做和新留言':'新留言')+cards(g.now);}
       else if(g.later.length){   // 今天沒有要交的：先擺最近的一件，不讓畫面空著
         var ft=null;g.later.forEach(function(t){if(t.id===ui.feat)ft=t;});
         if(!ft)ft=live(g.later)[0]||null;
         if(ft){ui.feat=ft.id;g.later=g.later.filter(function(t){return t!==ft;});h+=headHtml('最近的一件')+card(ft,m);}
       }
       h+=laterFold();
+      if(mk)h+=evHtml(m,{title:'店內行事曆與行銷活動',btn:'＋ 新增活動或檔期',hint:'包場、活動、行銷檔期都記在這裡；行銷檔期類別選「活動」'});
       h+=progHtml(m);
       h+=office(m);
       if(others.length){var on=live(others).length;h+=foldHtml('openOthers',(mk?'兩位主管的交辦 ':'其他人的交辦 ')+on+' 件',others.length-on?'今天完成 '+(others.length-on)+' 件':'',cards(others));}
@@ -997,7 +1037,7 @@ function runQ(){
     if(res&&res.ok&&res.model){
       Q.shift();LAST=JSON.stringify(res.model);
       if(Q.length){showSaving();runQ();}
-      else{collect();MODEL=res.model;cacheSave(MODEL);render(MODEL,true);showSaving();}
+      else{collect();lateAsks(MODEL,res.model);MODEL=res.model;cacheSave(MODEL);render(MODEL,true);showSaving();}
     }else if(res&&res.invalid){
       Q=[];showSaving();cacheClear();MODEL={state:'invalid',readAt:''};render(MODEL);
     }else{
@@ -1023,7 +1063,7 @@ function send(fn,payload,onOk){
   apiPost(fn,payload).then(function(res){
     ui.busy=false;$('app').classList.remove('busy');untoast();
     if(res&&res.ok&&res.model){
-      collect();MODEL=res.model;LAST=JSON.stringify(res.model);cacheSave(MODEL);if(onOk)onOk(res.model);render(res.model,true);   // 先收一次畫面上的字，再由 onOk 決定哪些要清掉，不讓舊字又被收回來
+      collect();lateAsks(MODEL,res.model);MODEL=res.model;LAST=JSON.stringify(res.model);cacheSave(MODEL);if(onOk)onOk(res.model);render(res.model,true);   // 先收一次畫面上的字，再由 onOk 決定哪些要清掉，不讓舊字又被收回來
     }else if(res&&res.invalid){
       cacheClear();MODEL={state:'invalid',readAt:''};render(MODEL);
     }else{
@@ -1092,8 +1132,8 @@ $('app').addEventListener('click',function(e){
   if(!el||ui.busy)return;
   var act=el.getAttribute('data-act'),id=el.getAttribute('data-id');
   if(act==='ack'||act==='step'||act==='finish'){   // 大按鈕：同一張卡 1 秒內只認第一下，避免連點兩下多勾一關
-    if(ui.lastMain&&ui.lastMain.id===id&&Date.now()-ui.lastMain.t<1000)return;
-    ui.lastMain={id:id,t:Date.now()};
+    if(ui.lastMain&&ui.lastMain.id===id&&Date.now()-ui.lastMain.t<(act==='finish'&&ui.lastMain.act==='ack'?3000:1000))return;
+    ui.lastMain={id:id,t:Date.now(),act:act};
   }
   if(act!=='archive'&&ui.armed){ui.armed=null;}
   if(act==='reload'&&Q.length){toast('還在存檔，等右下角「存檔中」消失再重新整理。',false);return;}
@@ -1150,7 +1190,8 @@ $('app').addEventListener('click',function(e){
     if(!giveOk(rText)){toast('請寫出要問的問題',true);return;}
     send('returnMs',{id:id,order:parseInt(rOrd,10),text:rText},function(){ui.ret=null;delete drafts[rKey];delete ui.grp[id];});
   }else if(act==='det'){
-    collect();ui.det[id]=!ui.det[id];if(!ui.det[id])ui.stuck[id]=false;render(MODEL,true);
+    collect();ui.det[id]=!ui.det[id];if(!ui.det[id])ui.stuck[id]=false;var at=findTask(MODEL,id);render(MODEL,true);
+    if(ui.det[id]&&at&&asksOf(at,MODEL).length)try{var rb=$('app').querySelector('[data-card="'+id+'"] .rin textarea');if(rb){rb.focus({preventScroll:true});rb.scrollIntoView({block:'center'});}}catch(e){}
   }else if(act==='stuck'){
     collect();ui.stuck[id]=true;render(MODEL,true);
     try{var sf=document.querySelector('[data-card="'+id+'"] .stuckf');if(sf){var r=sf.getBoundingClientRect();if(r.bottom>window.innerHeight)sf.scrollIntoView({block:'end',behavior:'smooth'});var ta=sf.querySelector('textarea');if(ta)ta.focus({preventScroll:true});}}catch(e){}
@@ -1162,7 +1203,7 @@ $('app').addEventListener('click',function(e){
     if(!sText){toast('請先寫卡在哪裡、要誰幫忙',true);return;}
     if(ui.busy||ui.stale)return;
     ui.stuck[id]=false;
-    quick('addReply',{id:id,text:sText},function(t){delete drafts['stuck:'+id];t.replies.push({who:MODEL.me.name,time:nowStr(),text:sText});},'stuck:'+id);   // 先存說明，再改狀態；說明沒存成功，狀態也不會改
+    quick('addReply',{id:id,text:sText},function(t){delete ui.late[id];delete drafts['stuck:'+id];t.replies.push({who:MODEL.me.name,time:nowStr(),text:sText});},'stuck:'+id);   // 先存說明，再改狀態；說明沒存成功，狀態也不會改
     quick('setStatus',{id:id,status:'卡住'},function(t){var was=t.status;t.status='卡住';if(was!=='卡住')t.replies.push({who:MODEL.me.name,time:nowStr(),text:'（狀態改為：卡住）'});});
   }else if(act==='finish'){
     quick('setStatus',{id:id,status:'完成'},function(t){var was=t.status;t.status='完成';if(was!=='完成')t.replies.push({who:MODEL.me.name,time:nowStr(),text:'（狀態改為：完成）'});});
@@ -1171,12 +1212,12 @@ $('app').addEventListener('click',function(e){
   }else if(act==='unstuck'){
     quick('setStatus',{id:id,status:'進行中'},function(t){var was=t.status;t.status='進行中';if(was!=='進行中')t.replies.push({who:MODEL.me.name,time:nowStr(),text:'（狀態改為：進行中）'});});
   }else if(act==='ack'){
-    quick('addReply',{id:id,text:'收到'},function(t){t.replies.push({who:MODEL.me.name,time:nowStr(),text:'收到'});});
+    quick('addReply',{id:id,text:'收到'},function(t){delete ui.late[id];t.replies.push({who:MODEL.me.name,time:nowStr(),text:'收到'});});
   }else if(act==='reply'){
     collect();
     var text=(drafts['reply:'+id]||'').trim();
     if(!text){toast(isBoss(MODEL)?'回覆是空的':'沒有要回覆就不用按送出'+(el.closest('.qc').querySelector('.main')?'。做完了，請按這張卡上面的大按鈕':''),true);return;}
-    quick('addReply',{id:id,text:text},function(t){delete drafts['reply:'+id];t.replies.push({who:MODEL.me.name,time:nowStr(),text:text});},'reply:'+id);
+    quick('addReply',{id:id,text:text},function(t){delete ui.late[id];delete drafts['reply:'+id];t.replies.push({who:MODEL.me.name,time:nowStr(),text:text});},'reply:'+id);
   }else if(act==='archive'){
     var toArch=el.getAttribute('data-to')==='1';
     if(toArch&&ui.armed!==id){ui.armed=id;render(MODEL);return;}   // 第一次按只是確認，再按一次才封存
