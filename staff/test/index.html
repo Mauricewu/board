@@ -142,7 +142,7 @@ function render(m) {
   var err = document.getElementById('err'), cards = document.getElementById('cards'), warn = document.getElementById('warn'), nav = document.getElementById('nav'), banner = document.querySelector('.banner');
   if (!m.ok) {
     err.hidden = false; cards.hidden = true; warn.hidden = true; nav.hidden = true; banner.classList.add('on');
-    document.getElementById('errMsg').textContent = m.message ? '請告訴 Maurice：' + m.message : m.note;
+    document.getElementById('errMsg').textContent = /[\u4e00-\u9fff]/.test(m.message || '') ? '請告訴 Maurice：' + m.message : (m.note || 'Google 一時打不開資料。每分鐘會自己再試，也可以按「重新整理」');
     return;
   }
   err.hidden = true; cards.hidden = false; nav.hidden = false; banner.classList.remove('on');
@@ -263,22 +263,22 @@ function fetchModel() {
 }
 var LOAD_SEQ = 0; // 每讀一次加 1；晚回來的舊結果直接丟掉
 var BUSY = false, LAST_TRY = 0; // 正在讀、上次開始讀的時間
-var GOOD_DAY = '', GOOD_AT = 0; // 畫面上這份資料是哪一天、什麼時候開始讀的（都用手機自己的時鐘比，時鐘不準也不會一直重讀）
+var LOAD_DAY = '', GOOD_AT = 0; // 最近一次是哪一天讀的、畫面上這份什麼時候讀的（都用手機自己的時鐘比，時鐘不準也不會一直重讀）
 function load(byUser) {
   var mine = ++LOAD_SEQ, btn = document.getElementById('reload'), day = localDateText(), at = Date.now();
-  BUSY = true; LAST_TRY = at;
+  if (LOAD_DAY && LOAD_DAY !== day) { MODEL = null; go('today'); renderLoading(); } // 換日了：先收掉昨天的事再讀
+  BUSY = true; LAST_TRY = at; LOAD_DAY = day;
   btn.disabled = true; btn.textContent = '讀取中…';
   return fetchModel().then(function (m) {
-    if (mine !== LOAD_SEQ) return;
+    if (mine !== LOAD_SEQ || day !== localDateText()) return; // 晚回來、或讀到一半換日的，不畫
     try { render(m); } catch (e) { var x = new Error('收到的資料格式不對'); x.zh = true; throw x; } // 少了欄位就當成讀不到，不留畫一半的畫面
-    MODEL = m; GOOD_DAY = day; GOOD_AT = at;
+    MODEL = m; GOOD_AT = at;
   }).catch(function (e) {
-    if (mine !== LOAD_SEQ) return;
-    if (MODEL && MODEL.ok && GOOD_DAY === localDateText()) {
+    if (mine !== LOAD_SEQ || day !== localDateText()) return;
+    if (MODEL && MODEL.ok) {
       render(MODEL);
       document.getElementById('foot').textContent = (byUser ? '重新整理失敗，' : '剛才沒讀到新的，') + '這是 ' + MODEL.readAt + ' 的資料';
     } else {
-      // 沒有資料，或畫面上是前一天的資料：不能留著，改成紅框
       MODEL = null;
       render({ok: false, dateText: localDateText(), readAt: '--:--',
         note: '連不上資料（' + (e && e.zh ? e.message : '網路或 Google 沒回應') + '）。每分鐘會自己再試，也可以按「重新整理」',
@@ -287,15 +287,15 @@ function load(byUser) {
     }
   }).then(function () {
     if (mine !== LOAD_SEQ) return;
+    if (day !== localDateText()) return load(false); // 讀到一半換日，重讀一次
     BUSY = false; btn.disabled = false; btn.textContent = '重新整理';
   });
 }
 // 頁面一直開著、或從別的 App 切回來時看一次：換日、讀不到、超過 30 分鐘就自己重讀；最多一分鐘一次，畫面沒開著時不讀
 function wake() {
-  if (document.hidden || BUSY) return;
-  var ok = MODEL && MODEL.ok, newDay = ok && GOOD_DAY !== localDateText();
-  if (newDay) { MODEL = null; go('today'); renderLoading(); }
-  else if (Date.now() - LAST_TRY < 60000 || (ok && Date.now() - GOOD_AT < 1800000)) return;
+  if (document.hidden) return;
+  function ago(t) { return Math.abs(Date.now() - t); } // 時鐘被往回調也照樣會試
+  if (LOAD_DAY === localDateText() && (BUSY || ago(LAST_TRY) < 60000 || (MODEL && MODEL.ok && ago(GOOD_AT) < 1800000))) return;
   load(false);
 }
 document.getElementById('testbar').hidden = !TEST_MODE;
