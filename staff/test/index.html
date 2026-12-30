@@ -287,7 +287,7 @@ function load(byUser) {
     }
   }).then(function () {
     if (mine !== LOAD_SEQ) return;
-    if (day !== localDateText()) return load(false); // 讀到一半換日，重讀一次
+    if (day !== localDateText() && !document.hidden) return load(false); // 讀到一半換日，重讀一次；畫面沒開著就等切回來再讀
     BUSY = false; btn.disabled = false; btn.textContent = '重新整理';
   });
 }
@@ -295,7 +295,8 @@ function load(byUser) {
 function wake() {
   if (document.hidden) return;
   function ago(t) { return Math.abs(Date.now() - t); } // 時鐘被往回調也照樣會試
-  if (LOAD_DAY === localDateText() && (BUSY || ago(LAST_TRY) < 60000 || (MODEL && MODEL.ok && ago(GOOD_AT) < 1800000))) return;
+  // 正在讀超過 20 秒＝鎖屏時被手機凍住的，重讀
+  if (LOAD_DAY === localDateText() && (ago(LAST_TRY) < (BUSY ? 20000 : 60000) || (MODEL && MODEL.ok && ago(GOOD_AT) < 1800000))) return;
   load(false);
 }
 document.getElementById('testbar').hidden = !TEST_MODE;
